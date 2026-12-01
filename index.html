@@ -264,6 +264,11 @@ td.wrapcell{white-space:normal;min-width:220px}
 .fld textarea{min-height:84px;resize:vertical}
 .fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--accent-2);border-color:var(--accent-2);background:#fff}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.costgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.costgrid .cg{display:grid;gap:4px;min-width:0}
+.fld .costgrid input{padding:10px 8px}
+.costtot{min-height:44px;display:flex;align-items:center;font-size:17px;font-weight:600}
+@media (max-width:500px){.costgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:500px){.row2{grid-template-columns:1fr}}
 .check{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--accent)}
@@ -377,13 +382,13 @@ function baseData(){
       {job:'C',vendor:'Harbor Metals',no:'H-3310',amount:22000,date:'2026-11-20',cat:'M',matched:null}
     ],
     cos:[
-      {id:'co1',job:'A',no:'24-118-CO-01',title:'Replace rotted deck at gym, 1,150 SF',cause:'Unforeseen site condition',what:'Deck failed probe test after tear-off; owner rep walked it 10/14.',evidence:true,cat:'M',cost:18000,price:24500,status:'Approved',identified:'2026-10-14',submitted:'2026-10-15',approved:'2026-10-22',approvedAmt:24500},
-      {id:'co2',job:'A',no:'24-118-CO-02',title:'Tapered crickets at 6 rooftop units',cause:'Design / drawing error',what:'Drawings show no crickets; water ponds upslope of RTUs.',evidence:true,cat:'M',cost:13900,price:18600,status:'Submitted',identified:'2026-10-19',submitted:'2026-10-21'},
-      {id:'co3',job:'A',no:'24-118-CO-03',title:'Replace 2 cracked roof drain bowls',cause:'Unforeseen site condition',what:'Both bowls cracked under old membrane. Photos taken.',evidence:true,cat:'M',cost:9400,price:13200,status:'Draft',identified:'2026-11-25'},
-      {id:'co4',job:'B',no:'24-131-CO-01',title:'Extra insulation at skylight curbs',cause:'Customer request',what:'Owner asked for higher curbs at 4 skylights.',evidence:true,cat:'M',cost:5200,price:6800,status:'Approved',identified:'2026-10-08',submitted:'2026-10-09',approved:'2026-10-16',approvedAmt:6800},
-      {id:'co5',job:'B',no:'24-131-CO-02',title:'Change edge metal color',cause:'Customer request',what:'Owner asked for bronze after submittals were approved.',evidence:true,cat:'M',cost:3100,price:4200,status:'Rejected',identified:'2026-10-28',submitted:'2026-10-29',rejected:'2026-11-02'},
-      {id:'co6',job:'B',no:'24-131-CO-03',title:'Walkway pads to new HVAC units',cause:'Code / inspector requirement',what:'Inspector asked for service walkways on 11/20.',evidence:true,cat:'M',cost:5600,price:7900,status:'Submitted',identified:'2026-11-20',submitted:'2026-11-24'},
-      {id:'co7',job:'C',no:'25-007-CO-01',title:'Extend coping at north parapet, 46 LF',cause:'',what:'',evidence:false,cat:'M',cost:8900,price:12400,status:'Submitted',identified:'2026-11-16',submitted:'2026-11-18'}
+      {id:'co1',job:'A',no:'24-118-CO-01',title:'Replace rotted deck at gym, 1,150 SF',cause:'Unforeseen site condition',what:'Deck failed probe test after tear-off; owner rep walked it 10/14.',evidence:true,cat:'M',costs:{L:8000,M:10000},cost:18000,price:24500,status:'Approved',identified:'2026-10-14',submitted:'2026-10-15',approved:'2026-10-22',approvedAmt:24500},
+      {id:'co2',job:'A',no:'24-118-CO-02',title:'Tapered crickets at 6 rooftop units',cause:'Design / drawing error',what:'Drawings show no crickets; water ponds upslope of RTUs.',evidence:true,cat:'M',costs:{L:5400,M:8500},cost:13900,price:18600,status:'Submitted',identified:'2026-10-19',submitted:'2026-10-21'},
+      {id:'co3',job:'A',no:'24-118-CO-03',title:'Replace 2 cracked roof drain bowls',cause:'Unforeseen site condition',what:'Both bowls cracked under old membrane. Photos taken.',evidence:true,cat:'M',costs:{L:3200,M:4800,S:1400},cost:9400,price:13200,status:'Draft',identified:'2026-11-25'},
+      {id:'co4',job:'B',no:'24-131-CO-01',title:'Extra insulation at skylight curbs',cause:'Customer request',what:'Owner asked for higher curbs at 4 skylights.',evidence:true,cat:'M',costs:{L:2000,M:3200},cost:5200,price:6800,status:'Approved',identified:'2026-10-08',submitted:'2026-10-09',approved:'2026-10-16',approvedAmt:6800},
+      {id:'co5',job:'B',no:'24-131-CO-02',title:'Change edge metal color',cause:'Customer request',what:'Owner asked for bronze after submittals were approved.',evidence:true,cat:'M',costs:{M:3100},cost:3100,price:4200,status:'Rejected',identified:'2026-10-28',submitted:'2026-10-29',rejected:'2026-11-02'},
+      {id:'co6',job:'B',no:'24-131-CO-03',title:'Walkway pads to new HVAC units',cause:'Code / inspector requirement',what:'Inspector asked for service walkways on 11/20.',evidence:true,cat:'M',costs:{L:1600,M:4000},cost:5600,price:7900,status:'Submitted',identified:'2026-11-20',submitted:'2026-11-24'},
+      {id:'co7',job:'C',no:'25-007-CO-01',title:'Extend coping at north parapet, 46 LF',cause:'',what:'',evidence:false,cat:'M',costs:{L:3100,M:5800},cost:8900,price:12400,status:'Submitted',identified:'2026-11-16',submitted:'2026-11-18'}
     ],
     reports:[
       {id:'r1',job:'A',date:'2026-12-03',foreman:'R. Alvarez',crew:9,hours:76,weather:'38°F, wind 12 mph, dry',notes:'Membrane on area C, 14 squares. Cold-weather adhesive in use below 40°F.',extra:true,extraText:'Wet insulation under 2 drains at area C, about 640 SF past the survey. Replaced to keep going.',issue:true,issueText:'RTU-3 curb is 2 in. too low for the new insulation height.',photo:'deck',coId:null},
@@ -414,6 +419,12 @@ function baseData(){
 const sum = a => a.reduce((x,y)=>x+(+y||0),0);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
 const zero = ()=>({L:0,E:0,M:0,S:0,O:0});
+// labor, equipment and other burn with the work; material and subs are bought up front (PO / subcontract)
+const BURN = k=>k==='L'||k==='E'||k==='O';
+// a change order's cost, split by cost type (older single-type COs still read)
+function coSplit(c){const o=zero(); if(c.costs) CK.forEach(k=>o[k]=+c.costs[k]||0); else o[c.cat||'M']=+c.cost||0; return o}
+const coSumText = (cost,price,done)=>cost&&price?`Markup ${pct((price-cost)/cost,0)} · margin ${pct((price-cost)/price,0)} · profit ${money(price-cost)}${done?'':' if approved'}`:'Split the cost by type. When the owner approves, each part goes into its own budget line.';
+const splitText = c=>{const s=coSplit(c); return CK.filter(k=>s[k]).map(k=>`${CAT[k]} ${money(s[k])}`).join(' · ')};
 function d2n(s){const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)}
 function n2d(n){const t=new Date(n*864e5);return t.toISOString().slice(0,10)}
 const TN = d2n(TODAY);
@@ -437,7 +448,7 @@ function calcJob(st, j, opt={}){
   const cos = st.cos.filter(c=>c.job===j.id);
   const appr = cos.filter(c=>c.status==='Approved');
   const coRev = sum(appr.map(c=>c.approvedAmt));
-  const coCost = zero(); appr.forEach(c=>coCost[c.cat]+= +c.cost||0);
+  const coCost = zero(); appr.forEach(c=>{const s=coSplit(c); CK.forEach(k=>coCost[k]+=s[k])});
   const budget = {}; CK.forEach(k=>budget[k]=j.budget[k]+coCost[k]);
   const BAC = sum(CK.map(k=>budget[k]));
   const openAcc = st.accruals.filter(a=>a.job===j.id && (a.status==='Open'||a.status==='Invoiced'));
@@ -446,7 +457,7 @@ function calcJob(st, j, opt={}){
   const confirmed = sum(CK.map(k=>j.sage[k])), pending = sum(CK.map(k=>j.pendingAP[k])), estimated = sum(CK.map(k=>accBy[k]));
   const ctd = confirmed+pending+estimated;
   const fc = {};
-  CK.forEach(k=>{ fc[k] = (k==='L'||k==='E') ? actual[k] + budget[k]*(1-p) : Math.max(budget[k], j.committed[k], actual[k]); });
+  CK.forEach(k=>{ fc[k] = BURN(k) ? actual[k] + budget[k]*(1-p) : Math.max(budget[k], j.committed[k], actual[k]); });
   const EAC = sum(CK.map(k=>fc[k]));
   const adj = j.contract + coRev;
   const profit = adj - EAC, profitPct = profit/adj;
@@ -561,7 +572,7 @@ function alerts(st){
 }
 
 /* ===================== STATE ===================== */
-const KEY='margin-board-demo-v2';
+const KEY='margin-board-demo-v3';
 let st, ui = {tab:'today', job:'A', inc:true, whatif:{}, drawer:null, tour:-1, payJob:'A', toast:null, navMin:false};
 function navPref(){try{const v=localStorage.getItem('margin-board-nav');if(v!==null)return v==='min'}catch(e){} return typeof innerWidth!=='undefined' && innerWidth<1280}
 function fresh(){const s=baseData(); s.snaps=makeSnaps(s); s.seq=10; return s}
@@ -596,12 +607,12 @@ function explain(key, c, extra){
     case 'ctd': return {t:'Cost to date',plain:'Everything this job has cost so far, including work that is finished but not billed to us yet.',
       f:`Posted in Sage (confirmed)      ${f(c.confirmed)}\n+ Invoices waiting for approval  ${f(c.pending)}\n+ Unbilled work (Open, Invoiced) ${f(c.estimated)}\n= Cost to date                  ${f(c.ctd)}\n\nClosed unbilled items are left out: Sage already has them,\nso counting them again would double the cost.`,src:'Sage + PM'};
     case 'eac': return {t:'Forecast final cost',plain:'What the whole job will cost when it is done. Each cost type is forecast the way it behaves in the field.',
-      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}   ${k==='L'||k==='E'?`spent ${f(c.actual[k])} + budget ${f(b[k])} × ${pct(1-c.p,0)} left`:`largest of budget ${f(b[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}`}`).join('\n')+`\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor and equipment burn as the work goes. Material and subs are\nmostly bought up front, so the PO or subcontract sets the floor.`,src:'Calc'};
+      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}   ${BURN(k)?`spent ${f(c.actual[k])} + budget ${f(b[k])} × ${pct(1-c.p,0)} left`:`largest of budget ${f(b[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}`}`).join('\n')+`\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor, equipment and other costs (dumpsters, rentals, temp\nfacilities) burn as the work goes. Material and subs are mostly\nbought up front, so the PO or subcontract sets the floor.`,src:'Calc'};
     case 'adj': return {t:'Contract with approved change orders',plain:'The original contract plus every change order the owner has signed. Pending change orders are not counted until approved.',
       f:`Original contract   ${f(j.contract)}\n+ Approved COs      ${f(c.coRev)}\n= Adjusted contract ${f(c.adj)}\n\nPending (not counted): ${f(c.pendCO)} in ${c.pendCOs.length} CO${c.pendCOs.length===1?'':'s'}`,src:'Sage + PM'};
     case 'profit': return {t:'Forecast profit',plain:'Adjusted contract minus forecast final cost. The light compares it with the margin you bid.',
       f:`Adjusted contract     ${f(c.adj)}\n− Forecast final cost ${f(c.EAC)}\n= Forecast profit     ${f(c.profit)}  (${pct(c.profitPct)})\n\nBid target ${pct(j.target,0)}. Green at 80% of target or better,\nyellow at 50–80%, red below 50% or a loss. This job: ${pct(c.ratio,0)} of target.`,src:'Calc'};
-    case 'BAC': return {t:'BAC — budget at completion',plain:'The total cost budget, plus the cost side of approved change orders.',f:`Original cost budget ${f(c.BAC-sum(CK.map(k=>c.coCost[k])))}\n+ Approved CO costs  ${f(sum(CK.map(k=>c.coCost[k])))}\n= BAC                ${f(c.BAC)}`,src:'Sage + PM'};
+    case 'BAC': return {t:'BAC — budget at completion',plain:'The total cost budget, plus the cost side of approved change orders.',f:`Original cost budget ${f(c.BAC-sum(CK.map(k=>c.coCost[k])))}\n+ Approved CO costs  ${f(sum(CK.map(k=>c.coCost[k])))}\n= BAC                ${f(c.BAC)}${sum(CK.map(k=>c.coCost[k]))?`\n\nCO costs go to the budget line they belong to:\n${CK.filter(k=>c.coCost[k]).map(k=>`  ${CAT[k].padEnd(15)} + ${f(c.coCost[k])}`).join('\n')}`:''}`,src:'Sage + PM'};
     case 'PV': return {t:'PV — planned value',plain:'How much of the budget should be earned by today if the job followed its schedule.',f:`BAC ${f(c.BAC)} × planned ${pct(c.planned)} = ${f(c.PV)}\n\nPlanned % follows a normal S-curve from the start date\n(${fdate(j.start)}) over ${j.weeks} weeks.`,src:'Calc'};
     case 'EV': return {t:'EV — earned value',plain:'The budget value of the work actually in place. This is the honest measure of progress in dollars.',f:`BAC ${f(c.BAC)} × % complete ${pct(c.p)} = ${f(c.EV)}`,src:'PM + Calc'};
     case 'AC': return {t:'AC — actual cost of the work',plain:'Cost to date, but material counts only when it is installed. Material sitting on the roof is stock, not cost yet.',f:`Cost to date            ${f(c.ctd)}\n− Material invoiced      ${f(c.actual.M)}\n+ Material installed     ${f(c.matRec)}  (PO ${f(j.committed.M)} × ${pct(c.p,0)})\n= AC                     ${f(c.AC)}\n\nStock on site, not cost yet: ${f(c.matStored)}`,src:'Calc'};
@@ -618,8 +629,8 @@ function explain(key, c, extra){
     case 'ou': return {t:'Over / under billing',plain:'Billed so far versus the value of the work done. Under-billed means you are paying for the job before the owner pays you.',f:`Billed to date            ${f(j.prevBilled)}\n− Earned (${pct(c.p,0)} × ${f(c.adj)}) ${f(c.earnedRev)}\n= ${c.overUnder>=0?'Over-billed ':'Under-billed'}            ${f(Math.abs(c.overUnder))}`,src:'Sage + Calc'};
     case 'sub': { const S=calcSubs(st,j), r=S.rows.find(z=>z.x.id===extra); const x=r.x; return {t:`${x.vendor} — subcontract`,plain:'For work you sub out, progress is judged per subcontract: what the sub has billed against what they have actually put in place.',
       f:`Contract                 ${f(x.contract)}\n+ Approved sub COs       ${f(r.apr)}\n= Revised contract        ${f(r.revised)}\n\nEarned = ${pct(x.pct,0)} done × ${f(r.revised)} = ${f(r.earned)}\nBilled to date (Sage)    ${f(x.billed)}\n${r.ou>=0?'Billed ahead of work':'Work ahead of billing'}     ${f(Math.abs(r.ou))}\n\nRetainage held ${pct(x.ret,0)} = ${f(r.retHeld)}\nLeft to pay = ${f(r.revised)} − ${f(x.billed)} = ${f(r.left)}\nPending sub COs (not in cost): ${f(r.pend)}\n% complete set by the PM on ${fdate(x.pctDate)}`,src:'Sage + PM'};}
-    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:k==='L'||k==='E'?'Spent so far, plus the rest of the budget for the work that is left.':'The largest of budget, committed PO or subcontract, and what has been spent. Bought up front, so it does not move with % complete.',
-      f:k==='L'||k==='E'?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`:`max(budget ${f(c.budget[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}) = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`,src:'Sage + Calc'};}
+    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:BURN(k)?'Spent so far, plus the rest of the budget for the work that is left.':'The largest of budget, committed PO or subcontract, and what has been spent. Bought up front, so it does not move with % complete.',
+      f:BURN(k)?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`:`max(budget ${f(c.budget[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}) = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`,src:'Sage + Calc'};}
   }
 }
 
@@ -726,7 +737,7 @@ function jobBody(j){
 
   <div class="section"><h3>Two ways to see the end of this job</h3>
   <div class="two" data-tour="two-forecasts">
-    <div class="fc ${c.sig}"><div class="h">If the rest goes to budget</div><div class="big num">${money(c.profit)}</div><p>Labor and equipment finish at budget rates from here; material and subs at their POs. Final cost ${money(c.EAC)}.</p></div>
+    <div class="fc ${c.sig}"><div class="h">If the rest goes to budget</div><div class="big num">${money(c.profit)}</div><p>Labor, equipment and other costs finish at budget rates from here; material and subs at their POs. Final cost ${money(c.EAC)}.</p></div>
     <div class="fc ${efc}"><div class="h">If the rest goes like the work so far</div><div class="big num">${money(c.profitE)}</div><p>Uses CPI ${num(c.CPI)}: the rest of the job costs as much more as the first ${pct(c.p,0)} did. Final cost ${money(c.EACe)}.</p></div>
   </div>
   <p class="notes">${Math.abs(c.profit-c.profitE)>1000?`The truth is likely between ${kmoney(Math.min(c.profit,c.profitE))} and ${kmoney(Math.max(c.profit,c.profitE))}. The gap is what the crew can still win back.`:'Both views agree: the job is running at budget efficiency.'}
@@ -736,11 +747,11 @@ function jobBody(j){
   <div class="tablebox"><table>
     <thead><tr><th>Type</th><th class="n">Budget</th><th class="n">Committed</th><th class="n">Spent</th><th>Used</th><th class="n">Forecast</th><th class="n">Over / under</th></tr></thead>
     <tbody>${CK.map(k=>{const u=c.budget[k]?c.actual[k]/c.budget[k]:0, v=c.fc[k]-c.budget[k];const col=u>=.8&&v>0?'var(--bad)':u>=.8?'var(--warn)':'var(--ink-2)';
-      return `<tr><td><b>${CAT[k]}</b>${c.accBy[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.accBy[k])} not invoiced</div>`:''}</td><td class="n">${money(c.budget[k])}</td><td class="n">${j.committed[k]?money(j.committed[k]):'<span class="muted">—</span>'}</td><td class="n">${money(c.actual[k])}</td>
+      return `<tr><td><b>${CAT[k]}</b>${c.accBy[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.accBy[k])} not invoiced</div>`:''}</td><td class="n">${money(c.budget[k])}${c.coCost[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.coCost[k])} from COs</div>`:''}</td><td class="n">${j.committed[k]?money(j.committed[k]):'<span class="muted">—</span>'}</td><td class="n">${money(c.actual[k])}</td>
       <td><span class="bar-mini"><span style="width:${Math.min(100,u*100)}%;background:${col}"></span></span><span class="num" style="color:${col}">${pct(u,0)}</span></td>
       <td class="n"><button class="cellbtn" data-act="explain" data-k="cat" data-x="${k}">${money(c.fc[k])}</button></td><td class="n ${v>0?'up':'down'}">${v>0?'+':''}${money(v)}</td></tr>`}).join('')}
     <tr class="tot"><td>Total</td><td class="n">${money(c.BAC)}</td><td class="n">${money(sum(CK.map(k=>j.committed[k])))}</td><td class="n">${money(c.ctd)}</td><td>${pct(c.ctd/c.BAC,0)}</td><td class="n">${money(c.EAC)}</td><td class="n ${c.EAC>c.BAC?'up':'down'}">${c.EAC>c.BAC?'+':''}${money(c.EAC-c.BAC)}</td></tr></tbody></table></div>
-  <p class="notes">Used turns red at 80% of a budget line when the forecast is over. Approved change orders add to the budget line they belong to.</p></div>
+  <p class="notes">Labor, equipment and other costs are forecast from % complete; material and subs from the PO or subcontract. Used turns red at 80% of a budget line when the forecast is over. An approved change order adds its cost to each budget line it uses (labor, material, and so on).</p></div>
   ${subsSection(j)}
 
   <div class="section"><h3>Earned value ${srcChip('Calc')}</h3>
@@ -948,21 +959,21 @@ function drawerHTML(){
     ${cs.length?`<div>Pick the Sage invoice for this work. Once matched, the board counts the Sage invoice only.</div>${cs.map((v,i)=>`<label class="cand"><input type="radio" name="cand" value="${esc(v.no)}" ${i===0?'checked':''}><span><b>#${esc(v.no)}</b> · ${esc(v.vendor)} · ${money(v.amount)} · posted ${fdate(v.date)}</span></label>`).join('')}`
     :`<div class="err"><b>Can't close yet.</b> No Sage invoice from ${esc(a.vendor)} on this job within 10% of ${money(a.amount)}. Keep it open so the cost isn't lost. It closes once the invoice posts in Sage.</div>`}`;
     foot=`<button class="btn" data-act="close">${cs.length?'Cancel':'OK, keep it open'}</button>${cs.length?`<button class="btn primary" data-act="do-close" data-id="${a.id}">Close and match</button>`:''}`;}
-  if(d.type==='co'){const c=d.id?st.cos.find(x=>x.id===d.id):null; const v=c||{job:ui.job,status:'Draft',cat:'M',identified:TODAY};const j=J(v.job);
+  if(d.type==='co'){const c=d.id?st.cos.find(x=>x.id===d.id):null; const v=c||{job:ui.job,status:'Draft',cat:'M',identified:TODAY};const j=J(v.job);const sp=coSplit(v),tot=sum(CK.map(k=>sp[k]));
     h=c?esc(c.no):'New change order';
     const ro=c&&(c.status==='Approved'||c.status==='Rejected');
     body=`${c?`<div><span class="pill ${c.status==='Approved'?'good':c.status==='Rejected'?'bad':'warn'}">${c.status}</span> <span class="muted">Job ${j.no} ${esc(j.short)}${c.fromReport?' · started from the field report':''}</span></div>`:''}
     ${c?'':`<div class="fld"><label for="c-job">Job</label><select id="c-job">${st.jobs.map(x=>`<option value="${x.id}" ${x.id===ui.job?'selected':''}>${x.no} ${esc(x.short)}</option>`).join('')}</select></div>`}
     <div class="fld"><label for="c-title">Description</label><input id="c-title" value="${esc(v.title||'')}" ${ro?'disabled':''}></div>
-    <div class="row2"><div class="fld"><label for="c-cause">Cause</label><select id="c-cause" ${ro?'disabled':''}><option value="">Pick one</option>${CAUSES.map(x=>`<option ${v.cause===x?'selected':''}>${x}</option>`).join('')}</select></div>
-    <div class="fld"><label for="c-cat">Cost type</label><select id="c-cat" ${ro?'disabled':''}>${CK.map(k=>`<option value="${k}" ${v.cat===k?'selected':''}>${CAT[k]}</option>`).join('')}</select></div></div>
+    <div class="fld"><label for="c-cause">Cause</label><select id="c-cause" ${ro?'disabled':''}><option value="">Pick one</option>${CAUSES.map(x=>`<option ${v.cause===x?'selected':''}>${x}</option>`).join('')}</select></div>
     <div class="fld"><label for="c-what">What happened (proof for the owner)</label><textarea id="c-what" ${ro?'disabled':''}>${esc(v.what||'')}</textarea></div>
     <div class="fld"><label>Photo or document</label>${v.photoData?`<img src="${v.photoData}" alt="Attached photo" style="max-width:220px;border-radius:8px">`:v.evidence?'<div class="okmsg">Photo attached from the field</div>':''}${ro?'':`<input type="file" accept="image/*" id="c-photo">`}</div>
-    <div class="row2"><div class="fld"><label for="c-cost">Our cost ($)</label><input id="c-cost" type="number" inputmode="decimal" value="${esc(v.cost||'')}" ${ro?'disabled':''}></div>
-    <div class="fld"><label for="c-price">Price to owner ($)</label><input id="c-price" type="number" inputmode="decimal" value="${esc(v.price||'')}" ${ro?'disabled':''}></div></div>
-    ${v.cost&&v.price?`<div class="muted">Markup ${pct((v.price-v.cost)/v.cost,0)} · profit ${money(v.price-v.cost)} if approved</div>`:''}
+    <div class="fld"><label>Our cost, by type ($)</label><div class="costgrid">${CK.map(k=>`<label class="cg"><span>${k==='S'?'Subs':CAT[k]}</span><input id="c-cost-${k}" data-act="cocost" type="number" inputmode="decimal" value="${sp[k]||''}" aria-label="Our cost, ${CAT[k]}" ${ro?'disabled':''}></label>`).join('')}</div></div>
+    <div class="row2"><div class="fld"><label for="c-price">Price to owner ($)</label><input id="c-price" data-act="cocost" type="number" inputmode="decimal" value="${esc(v.price||'')}" ${ro?'disabled':''}></div>
+    <div class="fld"><label>Our cost, total</label><div class="costtot num" id="c-total">${money(tot)}</div></div></div>
+    <div class="muted" id="c-sum">${coSumText(tot,+v.price||0,c&&c.status==='Approved')}</div>
     ${c&&c.status==='Submitted'?`<div class="panel" style="display:grid;gap:10px"><b>Owner approved it?</b><div class="row2"><div class="fld"><label for="c-adate">Approved on</label><input id="c-adate" type="date" value=""></div><div class="fld"><label for="c-aamt">Approved amount ($)</label><input id="c-aamt" type="number" inputmode="decimal" value=""></div></div></div>`:''}
-    ${c&&c.status==='Approved'?`<div class="okmsg">Approved ${fdate(c.approved)} for ${money(c.approvedAmt)}. Added to the contract, and ${money(c.cost)} added to the ${CAT[c.cat].toLowerCase()} budget.</div>`:''}
+    ${c&&c.status==='Approved'?`<div class="okmsg">Approved ${fdate(c.approved)} for ${money(c.approvedAmt)}. Added to the contract. Our cost ${money(c.cost)} went into the budget line by line: ${splitText(c)}.</div>`:''}
     ${d.err?`<div class="err">${d.err}</div>`:''}`;
     foot=ro?`<button class="btn primary" data-act="close">Close</button>`:`<button class="btn" data-act="close">Cancel</button>${c&&c.status==='Submitted'?`<button class="btn" data-act="co-reject" data-id="${c.id}">Rejected</button><button class="btn primary" data-act="co-approve" data-id="${c.id}">Mark approved</button>`:`<button class="btn" data-act="co-save" data-id="${c?c.id:''}">Save draft</button><button class="btn primary" data-act="co-submit" data-id="${c?c.id:''}">Submit to owner</button>`}`;}
   if(d.type==='rep'){h='New field report';body=`<div class="fld"><label for="r-job">Job</label><select id="r-job">${st.jobs.map(j=>`<option value="${j.id}">${j.no} ${esc(j.short)}</option>`).join('')}</select></div>
@@ -1085,7 +1096,9 @@ const H={
 };
 async function saveCO(cid, submit){
   const c=cid?st.cos.find(x=>x.id===cid):null;
-  const v={title:val('c-title'),cause:val('c-cause'),cat:val('c-cat'),what:val('c-what'),cost:+val('c-cost')||0,price:+val('c-price')||0};
+  const costs={};CK.forEach(k=>{const n=+val('c-cost-'+k)||0;if(n)costs[k]=n});
+  const cost=sum(CK.map(k=>costs[k])), cat=CK.reduce((a,k)=>(costs[k]||0)>(costs[a]||0)?k:a,'M');
+  const v={title:val('c-title'),cause:val('c-cause'),what:val('c-what'),costs,cost,cat,price:+val('c-price')||0};
   const ph=await readFile('c-photo');
   const job=c?c.job:val('c-job');
   const cur=c||{};
@@ -1105,7 +1118,8 @@ if(typeof document!=='undefined'){
   st=load(); ui.navMin=navPref();
   document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a==='inc'||a==='whatif')return;if(H[a]){e.preventDefault();H[a](el,e)}});
   document.addEventListener('change',e=>{const el=e.target;if(el.dataset.act==='inc'){ui.inc=el.checked;render(true)}});
-  document.addEventListener('input',e=>{const el=e.target;if(el.dataset.act==='whatif'){const j=J(ui.job);ui.whatif[j.id]=(+el.value)/100;
+  document.addEventListener('input',e=>{const el=e.target;if(el.dataset.act==='cocost'){const t=sum(CK.map(k=>+val('c-cost-'+k)||0));const a=document.getElementById('c-total'),b=document.getElementById('c-sum');if(a)a.textContent=money(t);if(b)b.innerHTML=coSumText(t,+val('c-price')||0);return}
+    if(el.dataset.act==='whatif'){const j=J(ui.job);ui.whatif[j.id]=(+el.value)/100;
     document.getElementById('wv').textContent=el.value+'%';document.getElementById('job-body').innerHTML=jobBody(j);document.getElementById('job-head').innerHTML=jobHead(j);
     const b=document.querySelector('[data-act=save-progress]');if(b)b.disabled=false}});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=null;render(true)}});
