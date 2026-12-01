@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#eef1f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Margin Board">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<style>html{-webkit-tap-highlight-color:transparent}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Margin Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: light sidebar app. Fixed left rail with icon nav on wide screens (iPad landscape), top rail when narrow; white rounded cards floating on a soft blue-gray ground. Navy for selection and action, green/red only for money going right or wrong. Single light look on purpose. */
+:root{
+  --bg:#eef1f8; --surface:#ffffff; --surface-2:#f5f7fc; --ink:#1c2145; --ink-2:#6b7290; --ink-3:#a2a8bd;
+  --line:#e6e9f2; --accent:#26307c; --accent-2:#4452c9; --accent-soft:#e9ebfa; --on-accent:#ffffff;
+  --good:#1fa078; --good-soft:#e2f5ee; --warn:#d18a12; --warn-soft:#fcf0da; --bad:#e04b57; --bad-soft:#fde7e9;
+  --sage:#2f73d0; --sage-soft:#e5eefb; --pm:#7c52e8; --pm-soft:#efe9fd; --calc:#6b7290; --calc-soft:#eef0f6;
+  --chart:#2fbf90;
+  --shadow:0 1px 2px rgba(28,33,69,.04),0 8px 24px rgba(28,33,69,.06);
+  --f-display:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  --r:18px; --side:236px; color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+.num,td.n,.mono{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:-.01em;text-wrap:balance;margin:0}
+
+/* shell */
+.shell{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;padding:22px 16px 18px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:22px;background:var(--surface);border-right:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;padding:0 8px}
+.logo b{font-size:20px;font-weight:600;letter-spacing:-.01em}
+.tabs{display:flex;flex-direction:column;gap:4px}
+.tab{appearance:none;border:0;background:none;display:flex;align-items:center;gap:12px;padding:11px 14px;min-height:46px;border-radius:12px;font-weight:500;color:var(--ink-2);cursor:pointer;text-align:left;font-size:15px;white-space:nowrap}
+.tab svg{flex:none}
+.tab:hover{background:var(--surface-2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+.tab .cnt{margin-left:auto;min-width:22px;padding:0 7px;border-radius:11px;background:var(--bad);color:#fff;font-size:12px;line-height:20px;text-align:center;font-weight:600}
+.sidecard{margin-top:auto;background:var(--accent-soft);border-radius:16px;padding:16px;display:grid;gap:10px}
+.sidecard b{font-size:16px} .sidecard p{margin:0;font-size:13px;color:var(--ink-2)}
+.content{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:16px 10px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.topbar .who{font-size:13px;color:var(--ink-2)} .topbar .who b{color:var(--ink);font-size:15px;font-weight:600}
+.topbar .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.wrap{padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));max-width:1240px;width:100%}
+.only-narrow{display:none!important}
+.navbtn{appearance:none;border:0;background:var(--surface-2);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;color:var(--ink-2);margin-left:auto;flex:none}
+.navbtn:hover{color:var(--ink)} .navbtn:focus-visible,.minitour:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
+.minitour{display:none;appearance:none;border:0;margin-top:auto;width:48px;height:48px;border-radius:14px;background:var(--accent);color:#fff;cursor:pointer;place-items:center;align-self:center}
+.shell.min{grid-template-columns:78px minmax(0,1fr)}
+.shell.min .side{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:12px;align-items:stretch}
+.shell.min .logo{flex-direction:column;gap:12px;padding:0}
+.shell.min .logo b,.shell.min .tab span,.shell.min .sidecard{display:none}
+.shell.min .navbtn{margin:0}
+.shell.min .tab{justify-content:center;padding:11px 0;position:relative}
+.shell.min .tab .cnt{position:absolute;top:3px;right:6px;min-width:18px;line-height:17px;font-size:10.5px;padding:0 5px}
+.shell.min .minitour{display:grid}
+.kpi,.metric{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+@media (max-width:960px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);z-index:25;height:auto;flex-direction:row;align-items:center;gap:8px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line)}
+  .logo b{display:none}
+  .tabs{flex-direction:row;overflow-x:auto;scrollbar-width:none;min-width:0}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{padding:9px 12px;min-height:42px}
+  .sidecard{display:none}
+  .topbar{position:static}
+  .only-narrow{display:inline-flex!important}
+  .navbtn,.minitour{display:none!important}
+  .shell.min{grid-template-columns:minmax(0,1fr)}
+  .shell.min .side{padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));align-items:center}
+  .shell.min .logo{flex-direction:row}
+  .shell.min .tab span{display:inline} .shell.min .tab{padding:9px 12px;justify-content:flex-start}
+  .shell.min .tab .cnt{position:static}
+  .wrap,.topbar{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+}
+
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:9px 16px;min-height:44px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 1px 2px rgba(28,33,69,.04)}
+.btn:hover{border-color:var(--ink-3)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn.small{min-height:36px;padding:6px 12px;font-size:14px;border-radius:10px}
+.btn:focus-visible,.tab:focus-visible,.card:focus-visible,.metric:focus-visible,.kpi:focus-visible,.co:focus-visible,.chip:focus-visible{outline:3px solid var(--accent-2);outline-offset:2px}
+
+main{padding-block:8px 120px}
+.view-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.view-h h2{font-size:26px;line-height:1.15}
+.view-h p{margin:4px 0 0;color:var(--ink-2);max-width:64ch}
+.section{margin-top:22px}
+.section>h3{font-size:18px;margin-bottom:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.panel{background:var(--surface);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}.view-h h2{font-size:23px}}
+
+/* kpi */
+.kpi{background:var(--surface);border:0;border-radius:var(--r);padding:16px 18px;min-width:0;text-align:left;cursor:pointer;appearance:none;width:100%;box-shadow:var(--shadow);position:relative}
+.kpi .lab{font-size:13.5px;color:var(--ink-2);font-weight:500;padding-right:44px}
+.kpi .val{font-size:30px;font-weight:600;line-height:1.2;margin-top:6px;letter-spacing:-.02em}
+.kpi .sub{font-size:13px;color:var(--ink-2)}
+.kpi .ico{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.kpi.bad .val{color:var(--bad)} .kpi.warn .val{color:var(--warn)} .kpi.good .val{color:var(--good)}
+.kpi.bad .ico{background:var(--bad-soft);color:var(--bad)} .kpi.warn .ico{background:var(--warn-soft);color:var(--warn)}
+
+/* source chip */
+.src{display:inline-flex;align-items:center;font-size:11px;font-weight:500;padding:2px 8px;border-radius:999px;vertical-align:middle;white-space:nowrap}
+.src.sage{background:var(--sage-soft);color:var(--sage)} .src.pm{background:var(--pm-soft);color:var(--pm)} .src.calc{background:var(--calc-soft);color:var(--calc)}
+
+/* status pill */
+.pill{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px;padding:4px 11px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--calc-soft);color:var(--calc)}
+
+/* toggle */
+.toggle{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:var(--r);padding:14px 18px;cursor:pointer;box-shadow:var(--shadow);position:relative}
+.toggle input{position:absolute;opacity:0;pointer-events:none}
+.sw{width:50px;height:28px;border-radius:14px;background:#d5d9e6;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.toggle input:checked+.sw{background:var(--accent)} .toggle input:checked+.sw::after{transform:translateX(22px)}
+.toggle input:focus-visible+.sw{outline:3px solid var(--accent-2);outline-offset:2px}
+.toggle .tt{font-weight:600} .toggle .ts{font-size:13.5px;color:var(--ink-2)}
+
+/* job card */
+.card{background:var(--surface);border:0;border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:12px;cursor:pointer;text-align:left;appearance:none;width:100%;min-width:0;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-1px);box-shadow:0 2px 4px rgba(28,33,69,.05),0 12px 30px rgba(28,33,69,.09)}
+.card .jno{font-size:12.5px;color:var(--ink-3)}
+.card h3{font-size:19px;line-height:1.25}
+.card .story{font-size:14.5px;line-height:1.5;color:var(--ink-2)}
+.story b{font-weight:600;color:var(--ink)}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+@media (max-width:620px){.nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.nums div{min-width:0}
+.nums .l{font-size:12px;color:var(--ink-2)}
+.nums .v{font-size:17px;font-weight:600;line-height:1.3}
+.prog{display:grid;gap:5px;font-size:12.5px;color:var(--ink-2)}
+.track{height:8px;border-radius:4px;background:var(--surface-2);position:relative;overflow:hidden}
+.track .done{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:4px}
+.track .plan{position:absolute;top:0;bottom:0;width:3px;background:var(--warn);border-radius:2px}
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.badge.bad{background:var(--bad-soft);color:var(--bad)} .badge.warn{background:var(--warn-soft);color:var(--warn)}
+
+/* job detail */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{appearance:none;border:0;background:var(--surface);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:8px;box-shadow:var(--shadow)}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--sigc,var(--ink-3));flex:none}
+.headline{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border-radius:var(--r);padding:20px;box-shadow:var(--shadow)}
+.headline .t{min-width:0;flex:1 1 420px}
+.headline h2{font-size:24px;line-height:1.2}
+.meta{color:var(--ink-2);font-size:13.5px;margin-top:6px}
+.bigstory{font-size:17px;line-height:1.55;margin:14px 0 0;max-width:72ch;color:var(--ink-2)}
+.metric{appearance:none;text-align:left;background:var(--surface);border:0;border-radius:var(--r);padding:14px 16px;cursor:pointer;min-width:0;width:100%;box-shadow:var(--shadow)}
+.metric:hover{box-shadow:0 2px 4px rgba(28,33,69,.05),0 12px 30px rgba(28,33,69,.09)}
+.metric .lab{font-size:13px;color:var(--ink-2);font-weight:500;display:flex;justify-content:space-between;gap:6px;align-items:center}
+.metric .val{font-size:24px;font-weight:600;line-height:1.25;margin-top:4px;letter-spacing:-.01em}
+.metric .cap{font-size:13px;color:var(--ink-2);line-height:1.4}
+.metric .q{font-size:11.5px;color:var(--accent-2);font-weight:500;margin-top:4px}
+.metric.bad .val{color:var(--bad)} .metric.warn .val{color:var(--warn)} .metric.good .val{color:var(--good)}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:10px;background:var(--surface-2)}
+.stack span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--ink-2);margin-top:8px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.two{grid-template-columns:1fr}}
+.fc{border-radius:var(--r);padding:18px;background:var(--surface);box-shadow:var(--shadow)}
+.fc .h{font-weight:600;font-size:14.5px;color:var(--ink-2)}
+.fc .big{font-size:32px;font-weight:600;line-height:1.2;margin:6px 0;letter-spacing:-.02em}
+.fc p{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+.fc.good .big{color:var(--good)} .fc.bad .big{color:var(--bad)} .fc.warn .big{color:var(--warn)}
+
+.whatif{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;background:var(--surface);border-radius:var(--r);padding:14px 18px;box-shadow:var(--shadow)}
+@media (max-width:620px){.whatif{grid-template-columns:1fr}}
+.whatif input[type=range]{width:100%;accent-color:var(--accent);height:36px}
+.whatif .wv{font-size:26px;font-weight:600;min-width:4ch;text-align:right}
+
+.tablebox{overflow-x:auto;border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:12px 14px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:12.5px;color:var(--ink-2);font-weight:500;background:var(--surface)}
+td.n,th.n{text-align:right}
+tr:last-child td{border-bottom:0}
+tr.tot td{font-weight:600;background:var(--surface-2)}
+td.wrapcell{white-space:normal;min-width:220px}
+.bar-mini{width:80px;height:6px;border-radius:3px;background:var(--surface-2);display:inline-block;vertical-align:middle;position:relative;overflow:hidden;margin-right:8px}
+.bar-mini span{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.up{color:var(--bad);font-weight:600} .down{color:var(--good);font-weight:600}
+.cellbtn{appearance:none;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;color:inherit;font:inherit}
+
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--ink-3);font-size:11.5px;font-family:var(--f-body)}
+.notes{font-size:13.5px;color:var(--ink-2);margin-top:10px}
+
+/* lists */
+.list{display:grid;gap:10px}
+.item{background:var(--surface);border-radius:16px;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;box-shadow:var(--shadow)}
+@media (max-width:620px){.item{grid-template-columns:minmax(0,1fr)}}
+.item .ti{font-weight:600}
+.item .su{font-size:13.5px;color:var(--ink-2)}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:16px;padding:14px 18px}
+.banner.bad{background:var(--bad-soft)} .banner.warn{background:var(--warn-soft)} .banner.info{background:var(--sage-soft)}
+.banner .bt{font-weight:600;color:var(--bad)}
+.buckets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:620px){.buckets{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bucket{border-radius:16px;padding:12px 16px;background:var(--surface);box-shadow:var(--shadow);border-top:3px solid transparent}
+.bucket .l{font-size:12.5px;color:var(--ink-2);font-weight:500}
+.bucket .v{font-size:22px;font-weight:600}
+.bucket.warn{border-top-color:var(--warn)} .bucket.bad{border-top-color:var(--bad)}
+
+/* CO pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px}
+.col{background:#e6eaf4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.col h4{margin:0;font-size:13.5px;font-weight:600;color:var(--ink-2);display:flex;justify-content:space-between}
+.col .sum{font-size:20px;font-weight:600}
+.co{appearance:none;text-align:left;background:var(--surface);border:0;border-radius:12px;padding:12px;cursor:pointer;display:grid;gap:4px;width:100%;box-shadow:0 1px 2px rgba(28,33,69,.05)}
+.co .no{font-size:11.5px;color:var(--ink-3)}
+.co .ct{font-weight:500;font-size:14px;line-height:1.35}
+.co .cp{font-size:16px;font-weight:600}
+.co .cw{font-size:12px;color:var(--warn);font-weight:600}
+
+/* reports */
+.rep{background:var(--surface);border-radius:var(--r);overflow:hidden;display:grid;grid-template-columns:210px minmax(0,1fr);box-shadow:var(--shadow)}
+@media (max-width:700px){.rep{grid-template-columns:1fr}}
+.rep img{width:100%;height:100%;object-fit:cover;min-height:150px;max-height:230px;display:block;background:var(--surface-2)}
+.rep .rb{padding:16px 18px;display:grid;gap:8px;min-width:0}
+.rep .rh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;color:var(--ink-2)}
+.facts b{color:var(--ink)}
+.flag{border-radius:12px;padding:10px 14px;font-size:14px}
+.flag.extra{background:var(--accent-soft)}
+.flag.issue{background:var(--warn-soft)}
+.missing{border:2px dashed #f2b8bd;border-radius:var(--r);padding:16px 18px;background:var(--surface)}
+
+/* forms / drawer */
+.scrim{position:fixed;inset:0;background:rgba(28,33,69,.35);z-index:40}
+.drawer{position:fixed;z-index:41;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--surface);box-shadow:-12px 0 40px rgba(28,33,69,.15);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);border-radius:24px 0 0 24px}
+.drawer .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px max(20px,env(safe-area-inset-right,0px)) 14px 22px;border-bottom:1px solid var(--line)}
+.drawer .dh h3{font-size:20px}
+.drawer .db{padding:18px max(20px,env(safe-area-inset-right,0px)) 18px 22px;overflow-y:auto;display:grid;gap:14px;align-content:start}
+.drawer .df{padding:12px max(20px,env(safe-area-inset-right,0px)) 14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.fld{display:grid;gap:6px}
+.fld label{font-size:13px;font-weight:500;color:var(--ink-2)}
+.fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+.fld textarea{min-height:84px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:2px solid var(--accent-2);border-color:var(--accent-2);background:#fff}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:500px){.row2{grid-template-columns:1fr}}
+.check{display:flex;gap:10px;align-items:center;font-weight:500;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--accent)}
+.err{background:var(--bad-soft);color:var(--ink);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.err b{color:var(--bad)}
+.okmsg{background:var(--good-soft);border-radius:12px;padding:12px 14px;font-size:14.5px}
+.formula{font-family:var(--f-mono);font-size:13px;background:var(--surface-2);border-radius:12px;padding:14px;white-space:pre-wrap;line-height:1.65;overflow-x:auto}
+.cand{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.cand input{width:20px;height:20px;accent-color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;z-index:60;font-weight:500;max-width:min(560px,calc(100% - 32px));box-shadow:var(--shadow)}
+
+/* tour */
+.tourcard{position:fixed;z-index:55;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(620px,calc(100% - 32px));background:var(--surface);color:var(--ink);border-radius:20px;padding:18px 20px;box-shadow:0 20px 60px rgba(28,33,69,.25);display:grid;gap:8px}
+.tourcard .st{font-size:12px;color:var(--accent-2);font-weight:600}
+.tourcard h4{margin:0;font-size:20px;font-weight:600;line-height:1.25}
+.tourcard p{margin:0;font-size:15px;line-height:1.5;color:var(--ink-2)}
+.tourcard .tb{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+.tour-hl{outline:3px solid var(--accent-2)!important;outline-offset:5px;border-radius:18px;animation:pulse 1.6s ease-in-out infinite;scroll-margin-top:110px;scroll-margin-bottom:240px}
+@keyframes pulse{0%,100%{outline-color:var(--accent-2)}50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.tour-hl{animation:none}.sw,.sw::after,.card{transition:none}}
+
+.flow{width:100%;height:auto;display:block}
+.flow text{font-family:var(--f-body);fill:var(--ink)}
+.foot{color:var(--ink-3);font-size:12.5px;padding-block:20px 28px;text-align:center}
+.muted{color:var(--ink-2)}
+.right{text-align:right}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="logo"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="var(--accent)"/><path d="M8 21 L18 12 L28 21" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.5 25.5 H24.5" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><b>Margin Board</b><button class="navbtn" data-act="nav-toggle" id="navbtn" aria-label="Collapse menu"></button></div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Views"></nav>
+    <div class="sidecard"><b>New here?</b><p>A 5-minute walk through every screen, with sample jobs.</p><button class="btn primary" data-act="tour-start">Start the tour</button></div>
+    <button class="minitour" data-act="tour-start" aria-label="Start the guided tour" title="Start the guided tour"></button>
+  </aside>
+  <div class="content">
+    <header class="topbar"><div class="who"><b>Sample Roofing Co.</b><br><span id="asof"></span></div>
+      <div class="acts"><button class="btn primary small only-narrow" data-act="tour-start">Tour</button><button class="btn small" data-act="reset">Reset demo</button></div></header>
+    <main class="wrap" id="main" tabindex="-1"></main>
+    <div class="wrap foot">Demo with made-up jobs and numbers · Built by SGC Consulting · Reads Sage 300 CRE, never writes to it</div>
+  </div>
+</div>
+<div id="layer"></div>
+
+<script>
+/* ===================== DATA (all made up) ===================== */
+const TODAY = '2026-12-03';
+const CK = ['L','E','M','S','O'];
+const CAT = {L:'Labor',E:'Equipment',M:'Material',S:'Subcontractors',O:'Other'};
+const CAUSES = ['Customer request','Unforeseen site condition','Design / drawing error','Code / inspector requirement','Weather','Other'];
+
+function baseData(){
+  return {
+    jobs:[
+      {id:'A',no:'24-118',name:'Northgate Elementary School — Roof Replacement',short:'Northgate Elementary',client:'Northgate County Public Schools',scope:'Tear-off and TPO, 520 squares',certified:true,
+       contract:1180000,target:.15,start:'2026-09-07',weeks:22,progress:.52,progressDate:'2026-11-30',pm:'You',foreman:'R. Alvarez',
+       budget:{L:380000,E:62000,M:410000,S:118000,O:22000},
+       committed:{L:0,E:58000,M:468000,S:124000,O:15000},
+       sage:{L:236000,E:28600,M:271000,S:48000,O:12000},
+       pendingAP:{L:0,E:2400,M:15000,S:0,O:0},
+       prevBilled:568900,acExp:.95,spike:40000,
+       sov:[['Mobilization & safety',48000,1],['Tear-off & disposal',186000,.8],['Insulation & cover board',312000,.55],['TPO membrane',398000,.35],['Sheet metal & flashing',162000,.25],['Lightning protection',74000,.9]]},
+      {id:'B',no:'24-131',name:'Riverside Branch Library — Membrane Overlay',short:'Riverside Library',client:'City of Riverside Library Services',scope:'Recover over existing BUR, 180 squares',certified:false,
+       contract:486000,target:.15,start:'2026-09-24',weeks:16,progress:.71,progressDate:'2026-12-01',pm:'You',foreman:'D. Mitchell',
+       budget:{L:142000,E:18000,M:186000,S:52000,O:9000},
+       committed:{L:0,E:15000,M:194000,S:55000,O:7000},
+       sage:{L:124000,E:12500,M:181000,S:24000,O:6800},
+       pendingAP:{L:0,E:0,M:0,S:0,O:0},
+       prevBilled:372000,acExp:1,spike:0,
+       sov:[['Mobilization',22000,1],['Surface prep & fasteners',96000,.85],['Recover board',142000,.75],['Modified bitumen cap sheet',168000,.6],['Edge metal & flashing',58000,.45]]},
+      {id:'C',no:'25-007',name:'1400 Commerce Center — Sheet Metal Coping & Flashing',short:'1400 Commerce Center',client:'Harbor Point Properties LLC',scope:'Parapet coping, 1,240 LF',certified:false,
+       contract:342000,target:.15,start:'2026-10-25',weeks:14,progress:.38,progressDate:'2026-11-30',pm:'You',foreman:'K. Owens',
+       budget:{L:96000,E:8000,M:102000,S:64000,O:6000},
+       committed:{L:0,E:6000,M:98000,S:62000,O:4000},
+       sage:{L:33000,E:2600,M:52000,S:18000,O:1900},
+       pendingAP:{L:0,E:0,M:0,S:0,O:0},
+       prevBilled:121000,acExp:1,spike:0,
+       sov:[['Mobilization',12000,1],['Coping fabrication',118000,.5],['Coping install',124000,.2],['Counterflashing',64000,.25],['Roof hatches',24000,.4]]},
+      {id:'D',no:'25-019',name:'Lakeview Distribution Center — Re-roof, Phase 1',short:'Lakeview Distribution',client:'Lakeview Logistics Partners',scope:'Tear-off and PVC, 1,450 squares',certified:false,
+       contract:1640000,target:.14,start:'2026-10-27',weeks:30,progress:.06,progressDate:'2026-11-24',pm:'You',foreman:'T. Brooks',
+       budget:{L:520000,E:96000,M:610000,S:145000,O:34000},
+       committed:{L:0,E:88000,M:640000,S:0,O:22000},
+       sage:{L:29000,E:7800,M:118000,S:0,O:4100},
+       pendingAP:{L:0,E:0,M:0,S:0,O:0},
+       prevBilled:142000,acExp:1,spike:0,
+       sov:[['Mobilization & safety',82000,1],['Tear-off',360000,.08],['PVC roof system',960000,.04],['Sheet metal',168000,0],['Drains & accessories',70000,0]]}
+    ],
+    accruals:[
+      {id:'a1',job:'A',vendor:'Keystone Staffing',what:'Temp roofers, weeks of Nov 9 to Nov 29',cat:'L',amount:26000,done:'2026-11-29',status:'Open'},
+      {id:'a2',job:'A',vendor:'Atlas Crane & Rigging',what:'4 hoisting days in November',cat:'E',amount:10000,done:'2026-11-20',status:'Open'},
+      {id:'a3',job:'A',vendor:'Bolt Lightning Protection',what:'Air terminals and cable, final',cat:'S',amount:31500,done:'2026-11-06',status:'Invoiced'},
+      {id:'a4',job:'A',vendor:'Metro Roll-Off',what:'5 dumpster swaps',cat:'O',amount:8200,done:'2026-10-30',status:'Open'},
+      {id:'a5',job:'A',vendor:'Sunrise Sheet Metal',what:'Coping fabrication',cat:'S',amount:16500,done:'2026-10-09',status:'Closed',matched:'INV-55821'},
+      {id:'b1',job:'B',vendor:'Capitol Sheet Metal',what:'Edge metal and gravel stop',cat:'S',amount:14500,done:'2026-10-22',status:'Open'},
+      {id:'c1',job:'C',vendor:'Hatch & Ladder Supply',what:'2 roof hatches set',cat:'S',amount:6400,done:'2026-11-27',status:'Open'}
+    ],
+    invoices:[ // recent Sage AP invoices, already inside the Sage cost numbers
+      {job:'A',vendor:'Sunrise Sheet Metal',no:'INV-55821',amount:16500,date:'2026-10-28',cat:'S',matched:'a5'},
+      {job:'A',vendor:'Bolt Lightning Protection Inc.',no:'2291',amount:31500,date:'2026-11-30',cat:'S',matched:null},
+      {job:'A',vendor:'Atlas Crane & Rigging',no:'AC-7710',amount:6200,date:'2026-10-15',cat:'E',matched:null},
+      {job:'B',vendor:'Capitol Roofing Supply',no:'88104',amount:42600,date:'2026-11-23',cat:'M',matched:null},
+      {job:'C',vendor:'Harbor Metals',no:'H-3310',amount:22000,date:'2026-11-20',cat:'M',matched:null}
+    ],
+    cos:[
+      {id:'co1',job:'A',no:'24-118-CO-01',title:'Replace rotted deck at gym, 1,150 SF',cause:'Unforeseen site condition',what:'Deck failed probe test after tear-off; owner rep walked it 10/14.',evidence:true,cat:'M',cost:18000,price:24500,status:'Approved',identified:'2026-10-14',submitted:'2026-10-15',approved:'2026-10-22',approvedAmt:24500},
+      {id:'co2',job:'A',no:'24-118-CO-02',title:'Tapered crickets at 6 rooftop units',cause:'Design / drawing error',what:'Drawings show no crickets; water ponds upslope of RTUs.',evidence:true,cat:'M',cost:13900,price:18600,status:'Submitted',identified:'2026-10-19',submitted:'2026-10-21'},
+      {id:'co3',job:'A',no:'24-118-CO-03',title:'Replace 2 cracked roof drain bowls',cause:'Unforeseen site condition',what:'Both bowls cracked under old membrane. Photos taken.',evidence:true,cat:'M',cost:9400,price:13200,status:'Draft',identified:'2026-11-25'},
+      {id:'co4',job:'B',no:'24-131-CO-01',title:'Extra insulation at skylight curbs',cause:'Customer request',what:'Owner asked for higher curbs at 4 skylights.',evidence:true,cat:'M',cost:5200,price:6800,status:'Approved',identified:'2026-10-08',submitted:'2026-10-09',approved:'2026-10-16',approvedAmt:6800},
+      {id:'co5',job:'B',no:'24-131-CO-02',title:'Change edge metal color',cause:'Customer request',what:'Owner asked for bronze after submittals were approved.',evidence:true,cat:'M',cost:3100,price:4200,status:'Rejected',identified:'2026-10-28',submitted:'2026-10-29',rejected:'2026-11-02'},
+      {id:'co6',job:'B',no:'24-131-CO-03',title:'Walkway pads to new HVAC units',cause:'Code / inspector requirement',what:'Inspector asked for service walkways on 11/20.',evidence:true,cat:'M',cost:5600,price:7900,status:'Submitted',identified:'2026-11-20',submitted:'2026-11-24'},
+      {id:'co7',job:'C',no:'25-007-CO-01',title:'Extend coping at north parapet, 46 LF',cause:'',what:'',evidence:false,cat:'M',cost:8900,price:12400,status:'Submitted',identified:'2026-11-16',submitted:'2026-11-18'}
+    ],
+    reports:[
+      {id:'r1',job:'A',date:'2026-12-03',foreman:'R. Alvarez',crew:9,hours:76,weather:'38°F, wind 12 mph, dry',notes:'Membrane on area C, 14 squares. Cold-weather adhesive in use below 40°F.',extra:true,extraText:'Wet insulation under 2 drains at area C, about 640 SF past the survey. Replaced to keep going.',issue:true,issueText:'RTU-3 curb is 2 in. too low for the new insulation height.',photo:'deck',coId:null},
+      {id:'r2',job:'B',date:'2026-12-03',foreman:'D. Mitchell',crew:6,hours:48,weather:'40°F, wind 9 mph, dry',notes:'Cap sheet on west half done. Edge metal starts Friday.',extra:false,issue:false,photo:'cap'},
+      {id:'r3',job:'C',date:'2026-12-03',foreman:'K. Owens',crew:4,hours:32,weather:'39°F, wind 15 mph, dry',notes:'Coping set on east parapet, 120 LF. North parapet waiting on CO-01.',extra:false,issue:false,photo:'coping'},
+      {id:'r4',job:'D',date:'2026-12-02',foreman:'T. Brooks',crew:12,hours:96,weather:'44°F, rain after 2 PM',notes:'Tear-off stopped at 1:30 for rain. Temporary tie-ins done.',extra:false,issue:false,photo:'tearoff'}
+    ],
+    issues:[
+      {id:'i1',job:'A',what:'RTU-3 curb 2 in. too low for new insulation',who:'You → HVAC contractor',next:'Get curb extension price',due:'2026-12-05',status:'Open'},
+      {id:'i2',job:'D',what:'Rain days: 4 lost this month',who:'You',next:'Send weather delay notice to owner',due:'2026-12-04',status:'Open'}
+    ],
+    docs:[
+      {id:'d1',job:'A',type:'Certified payroll',title:'WH-347, week ending Nov 29',due:'2026-12-04',done:false},
+      {id:'d2',job:'A',type:'Lien waiver',title:'Conditional waiver from Sunrise Sheet Metal for the December pay app',due:'2026-12-18',done:false},
+      {id:'d3',job:'B',type:'Insurance',title:'Certificate of insurance, Capitol Sheet Metal',due:'2026-11-30',done:false},
+      {id:'d4',job:'A',type:'Insurance',title:'Certificate of insurance, Bolt Lightning Protection',due:'2026-12-15',done:false},
+      {id:'d5',job:'D',type:'Safety',title:'Fall protection plan update before Phase 2',due:'2026-12-10',done:false},
+      {id:'d6',job:'A',type:'Pay application',title:'December pay app to the school district',due:'2026-12-20',done:false},
+      {id:'d7',job:'B',type:'Pay application',title:'December pay app to the city',due:'2026-12-22',done:false},
+      {id:'d8',job:'C',type:'Pay application',title:'December pay app to Harbor Point',due:'2026-12-25',done:false},
+      {id:'d9',job:'D',type:'Pay application',title:'December pay app to Lakeview',due:'2026-12-28',done:false},
+      {id:'d10',job:'A',type:'Certified payroll',title:'WH-347, week ending Nov 22',due:'2026-11-27',done:true}
+    ]
+  };
+}
+
+/* ===================== HELPERS ===================== */
+const sum = a => a.reduce((x,y)=>x+(+y||0),0);
+const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+const zero = ()=>({L:0,E:0,M:0,S:0,O:0});
+function d2n(s){const [y,m,d]=s.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)}
+function n2d(n){const t=new Date(n*864e5);return t.toISOString().slice(0,10)}
+const TN = d2n(TODAY);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fdate(s){if(!s)return '—';const [y,m,d]=s.split('-').map(Number);return MON[m-1]+' '+d}
+function fdateY(s){const [y,m,d]=s.split('-').map(Number);return MON[m-1]+' '+d+', '+y}
+function money(n){if(n==null||isNaN(n))return '—';const s=Math.round(Math.abs(n)).toLocaleString('en-US');return (n<0?'−$':'$')+s}
+function kmoney(n){const a=Math.abs(n),sg=n<0?'−':'';if(a>=1e6)return sg+'$'+(a/1e6).toFixed(2)+'M';if(a>=1e3)return sg+'$'+(a/1e3).toFixed(a>=1e5?0:1)+'K';return sg+'$'+Math.round(a)}
+function pct(x,d=1){if(x==null||!isFinite(x))return '—';return (x*100).toFixed(d).replace('-','−')+'%'}
+function num(x,d=2){if(!isFinite(x))return '—';return x.toFixed(d)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const S = x => x<=0?0:x>=1?1:3*x*x-2*x*x*x; // planned S-curve
+function age(s){return TN-d2n(s)}
+
+/* ===================== CALCULATIONS ===================== */
+function plannedPct(j, n=TN){return S((n-d2n(j.start))/(j.weeks*7))}
+
+function calcJob(st, j, opt={}){
+  const inc = opt.inc ?? true;
+  const p = clamp(opt.p ?? j.progress, 0, 1);
+  const cos = st.cos.filter(c=>c.job===j.id);
+  const appr = cos.filter(c=>c.status==='Approved');
+  const coRev = sum(appr.map(c=>c.approvedAmt));
+  const coCost = zero(); appr.forEach(c=>coCost[c.cat]+= +c.cost||0);
+  const budget = {}; CK.forEach(k=>budget[k]=j.budget[k]+coCost[k]);
+  const BAC = sum(CK.map(k=>budget[k]));
+  const openAcc = st.accruals.filter(a=>a.job===j.id && (a.status==='Open'||a.status==='Invoiced'));
+  const accBy = zero(); if(inc) openAcc.forEach(a=>accBy[a.cat]+=a.amount);
+  const actual = {}; CK.forEach(k=>actual[k]=j.sage[k]+j.pendingAP[k]+accBy[k]);
+  const confirmed = sum(CK.map(k=>j.sage[k])), pending = sum(CK.map(k=>j.pendingAP[k])), estimated = sum(CK.map(k=>accBy[k]));
+  const ctd = confirmed+pending+estimated;
+  const fc = {};
+  CK.forEach(k=>{ fc[k] = (k==='L'||k==='E') ? actual[k] + budget[k]*(1-p) : Math.max(budget[k], j.committed[k], actual[k]); });
+  const EAC = sum(CK.map(k=>fc[k]));
+  const adj = j.contract + coRev;
+  const profit = adj - EAC, profitPct = profit/adj;
+  const ratio = profitPct/j.target;
+  const sig = profit<0 || ratio<.5 ? 'bad' : ratio<.8 ? 'warn' : 'good';
+  const pendCOs = cos.filter(c=>c.status==='Draft'||c.status==='Submitted');
+  const pendCO = sum(pendCOs.map(c=>c.price));
+  const fieldCOs = cos.filter(c=>c.status==='Field reported');
+  const planned = plannedPct(j);
+  // material: recognize only what is installed; the rest is stock on site (not cost yet)
+  const matRec = Math.min(j.committed.M*p, actual.M), matStored = actual.M - matRec;
+  // earned value
+  const AC = ctd - actual.M + matRec;
+  const EV = BAC*p, PV = BAC*planned;
+  const CV = EV-AC, SV = EV-PV, CPI = AC>0?EV/AC:NaN, SPI = PV>0?EV/PV:NaN;
+  const ETC = (BAC-EV)/CPI, EACe = AC+ETC, VAC = BAC-EACe, profitE = adj-EACe;
+  const finishPlan = d2n(j.start)+j.weeks*7;
+  const finishFc = isFinite(SPI)&&SPI>0 ? d2n(j.start)+Math.round(j.weeks*7/SPI) : finishPlan;
+  // weekly history (snapshots) + today
+  // weekly snapshots; the newest one (week ending Nov 29) is replaced by today's live numbers
+  const snaps = ((st.snaps||{})[j.id]||[]).slice();
+  const acSeries = snaps.map(s=>s.ac), evSeries = snaps.map(s=>s.ev);
+  if(acSeries.length){acSeries[acSeries.length-1]=AC; evSeries[evSeries.length-1]=p}
+  const d = []; for(let i=Math.max(1,acSeries.length-6); i<acSeries.length; i++) d.push(acSeries[i]-acSeries[i-1]);
+  const burn = d.length? sum(d.slice(-4))/Math.min(4,d.length) : 0;
+  const lastD = d.length? d[d.length-1] : 0, prevAvg = d.length>1? sum(d.slice(0,-1))/(d.length-1) : 0;
+  const spike = d.length>=5 && prevAvg>0 && lastD > 1.5*prevAvg; // needs 5+ weeks of history; new jobs ramp up naturally
+  const de = []; for(let i=Math.max(1,evSeries.length-5); i<evSeries.length; i++) de.push(evSeries[i]-evSeries[i-1]);
+  const pace = de.length? sum(de.slice(-4))/Math.min(4,de.length) : 0;
+  const budgetWeeks = burn>0 ? (BAC-AC)/burn : Infinity;
+  const workWeeks = pace>0 ? (1-p)/pace : Infinity;
+  const risk = (isFinite(CPI)?CPI:1)*(isFinite(SPI)?SPI:1);
+  // health
+  const health = [];
+  const invoiced = st.invoices.filter(v=>v.job===j.id);
+  openAcc.forEach(a=>{ const c = candidates(st,a); if(a.status==='Invoiced' && c.length) health.push({lv:'bad',key:'double',text:`Counted twice: ${money(a.amount)} from ${a.vendor} is in Sage and still open as unbilled work`,tab:'unbilled'}); });
+  const aged = openAcc.filter(a=>a.status==='Open' && age(a.done)>=30);
+  if(aged.length) health.push({lv:'warn',key:'aged',text:`${aged.length} unbilled item${aged.length>1?'s':''} over 30 days old (${money(sum(aged.map(a=>a.amount)))})`,tab:'unbilled'});
+  if(age(j.progressDate)>7) health.push({lv:'warn',key:'stale',text:`% complete last updated ${fdate(j.progressDate)} (${age(j.progressDate)} days ago)`,tab:'job'});
+  ['M','S'].forEach(k=>{ if(budget[k]>0 && j.committed[k]===0) health.push({lv:'info',key:'nocommit'+k,text:`${CAT[k]}: no PO or subcontract in Sage yet`,tab:'job'}); });
+  cos.filter(c=>c.status==='Submitted' && age(c.submitted)>=30).forEach(c=>health.push({lv:'warn',key:'agedco',text:`${c.no} waiting ${age(c.submitted)} days for approval (${money(c.price)})`,tab:'cos'}));
+  cos.filter(c=>(c.status==='Submitted'||c.status==='Draft') && (!c.cause||!c.what||!c.evidence)).forEach(c=>health.push({lv:'warn',key:'noev',text:`${c.no} has no cause or proof attached`,tab:'cos'}));
+  CK.forEach(k=>{ if(budget[k]>0 && actual[k]/budget[k]>=.8 && fc[k]>budget[k]+1) health.push({lv:'warn',key:'burn'+k,text:`${CAT[k]}: ${pct(actual[k]/budget[k],0)} of budget used, forecast ${money(fc[k]-budget[k])} over`,tab:'job'}); });
+  // billing
+  const earnedRev = p*adj, overUnder = j.prevBilled - earnedRev;
+  return {j,p,inc,budget,BAC,coRev,coCost,adj,actual,accBy,confirmed,pending,estimated,ctd,fc,EAC,profit,profitPct,ratio,sig,
+    pendCO,pendCOs,fieldCOs,planned,matRec,matStored,AC,EV,PV,CV,SV,CPI,SPI,ETC,EACe,VAC,profitE,finishPlan,finishFc,
+    burn,lastD,prevAvg,spike,pace,budgetWeeks,workWeeks,risk,health,earnedRev,overUnder,openAcc};
+}
+
+function candidates(st,a){
+  const first = s=>s.toLowerCase().split(/\s+/)[0];
+  return st.invoices.filter(v=>v.job===a.job && !v.matched && first(v.vendor)===first(a.vendor) && Math.abs(v.amount-a.amount)<=a.amount*.10);
+}
+
+// weekly snapshots: made at load so history stays put while the demo is used
+function makeSnaps(st){
+  const snaps={};
+  const last = d2n('2026-11-29');
+  st.jobs.forEach(j=>{
+    const c = calcJob(st,j,{inc:true});
+    const sLast = S((last-d2n(j.start))/(j.weeks*7));
+    const out=[];
+    for(let k=11;k>=0;k--){ // 12 weekly snapshots, Sundays, the last one Nov 29
+      const dn = last-7*k; const x=(dn-d2n(j.start))/(j.weeks*7); if(x<=0) continue;
+      const r = S(x)/sLast;
+      out.push({date:n2d(dn), planned:S(x), ev:k?j.progress*r:j.progress, ac:k?(c.AC-j.spike)*Math.pow(r,j.acExp):c.AC});
+    }
+    snaps[j.id]=out;
+  });
+  return snaps;
+}
+
+function portfolio(st, inc){
+  const rows = st.jobs.map(j=>calcJob(st,j,{inc}));
+  return {rows, profit:sum(rows.map(r=>r.profit)), contract:sum(rows.map(r=>r.adj)),
+    unbilled:sum(st.accruals.filter(a=>a.status==='Open'||a.status==='Invoiced').map(a=>a.amount)),
+    pendCO:sum(rows.map(r=>r.pendCO)), pendCOn:sum(rows.map(r=>r.pendCOs.length)),
+    atRisk:rows.filter(r=>r.sig==='bad').length, watch:rows.filter(r=>r.sig==='warn').length};
+}
+
+function alerts(st){
+  const out=[];
+  st.jobs.forEach(j=>{
+    const c = calcJob(st,j,{inc:true});
+    const tag = j.no+' '+j.short;
+    if(c.CPI<.9) out.push({lv:'bad',job:j.id,title:`Cost efficiency below 0.90 on ${tag}`,text:`CPI ${num(c.CPI)}: every $1 spent buys ${money(c.CPI*100).replace('$','')}¢ of planned work. If that continues the job ends ${money(-c.profitE)} ${c.profitE<0?'in the red':'short of plan'}.`,tab:'job'});
+    if(c.budgetWeeks<c.workWeeks && isFinite(c.workWeeks)) out.push({lv:'bad',job:j.id,title:`Budget runs out before the work on ${tag}`,text:`At the last 4 weeks' pace: ${num(c.budgetWeeks,1)} weeks of budget left, ${num(c.workWeeks,1)} weeks of work left.`,tab:'job'});
+    if(c.spike) out.push({lv:'warn',job:j.id,title:`Spending jumped last week on ${tag}`,text:`${money(c.lastD)} last week, ${num(c.lastD/c.prevAvg,1)}× the average of the weeks before (${money(c.prevAvg)}).`,tab:'job'});
+    c.health.forEach(h=>{ if(h.key==='double') out.push({lv:'bad',job:j.id,title:`Possible double count on ${tag}`,text:h.text,tab:'unbilled'});
+      else if(h.key==='aged') out.push({lv:'warn',job:j.id,title:`Old unbilled work on ${tag}`,text:h.text+'. Ask the vendor for the invoice.',tab:'unbilled'});
+      else if(h.key==='stale') out.push({lv:'warn',job:j.id,title:`% complete is stale on ${tag}`,text:h.text+'. Every forecast on this job depends on it.',tab:'job'});
+      else if(h.key==='agedco') out.push({lv:'warn',job:j.id,title:`Change order waiting on ${tag}`,text:h.text,tab:'cos'});
+      else if(h.key.startsWith('burn')) out.push({lv:'warn',job:j.id,title:`Budget line 80% used on ${tag}`,text:h.text,tab:'job'}); });
+  });
+  st.docs.filter(d=>!d.done && d2n(d.due)<TN).forEach(d=>{const j=st.jobs.find(x=>x.id===d.job);out.push({lv:'bad',job:d.job,title:`Overdue: ${d.type.toLowerCase()} on ${j.no} ${j.short}`,text:d.title+`, due ${fdate(d.due)}.`,tab:'billing'})});
+  const rank={bad:0,warn:1,info:2};
+  return out.sort((a,b)=>rank[a.lv]-rank[b.lv]);
+}
+
+/* ===================== STATE ===================== */
+const KEY='margin-board-demo-v1';
+let st, ui = {tab:'today', job:'A', inc:true, whatif:{}, drawer:null, tour:-1, payJob:'A', toast:null, navMin:false};
+function navPref(){try{const v=localStorage.getItem('margin-board-nav');if(v!==null)return v==='min'}catch(e){} return typeof innerWidth!=='undefined' && innerWidth<1280}
+function fresh(){const s=baseData(); s.snaps=makeSnaps(s); s.seq=10; return s}
+function load(){try{const t=localStorage.getItem(KEY); if(t) return JSON.parse(t)}catch(e){} return fresh()}
+function save(){try{localStorage.setItem(KEY, JSON.stringify(st))}catch(e){}}
+function J(id){return st.jobs.find(j=>j.id===id)}
+
+/* ===================== STORY SENTENCES ===================== */
+function topDriver(c){
+  let best=null; CK.forEach(k=>{const o=c.fc[k]-c.budget[k]; if(o>0&&(!best||o>best.o)) best={k,o};}); return best;
+}
+function story(c, long=false){
+  const j=c.j; const dr=topDriver(c);
+  let s='';
+  if(c.profit<0) s=`Forecast to <b>lose ${money(-c.profit)}</b>.`;
+  else s=`Forecast profit <b>${money(c.profit)} (${pct(c.profitPct)})</b> against a ${pct(j.target,0)} bid target.`;
+  if(dr) s+=` Main reason: <b>${CAT[dr.k].toLowerCase()}</b>, ${money(dr.o)} over budget.`;
+  else if(c.sig==='good') s+=` Every cost line is on or under budget.`;
+  if(long && dr && (dr.k==='L'||dr.k==='E')){
+    const used=c.actual[dr.k]/c.budget[dr.k];
+    s+=` ${pct(used,0)} of the ${CAT[dr.k].toLowerCase()} budget is spent for ${pct(c.p,0)} of the work.`;
+  }
+  if(long && c.inc && c.estimated>0) s+=` ${money(c.estimated)} of finished work is counted here before Sage shows it.`;
+  return s;
+}
+
+/* ===================== EXPLAIN (tap any number) ===================== */
+function explain(key, c, extra){
+  const j=c.j, b=c.budget, L=[];
+  const f=money;
+  switch(key){
+    case 'ctd': return {t:'Cost to date',plain:'Everything this job has cost so far, including work that is finished but not billed to us yet.',
+      f:`Posted in Sage (confirmed)      ${f(c.confirmed)}\n+ Invoices waiting for approval  ${f(c.pending)}\n+ Unbilled work (Open, Invoiced) ${f(c.estimated)}\n= Cost to date                  ${f(c.ctd)}\n\nClosed unbilled items are left out: Sage already has them,\nso counting them again would double the cost.`,src:'Sage + PM'};
+    case 'eac': return {t:'Forecast final cost',plain:'What the whole job will cost when it is done. Each cost type is forecast the way it behaves in the field.',
+      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}   ${k==='L'||k==='E'?`spent ${f(c.actual[k])} + budget ${f(b[k])} × ${pct(1-c.p,0)} left`:`largest of budget ${f(b[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}`}`).join('\n')+`\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor and equipment burn as the work goes. Material and subs are\nmostly bought up front, so the PO or subcontract sets the floor.`,src:'Calc'};
+    case 'adj': return {t:'Contract with approved change orders',plain:'The original contract plus every change order the owner has signed. Pending change orders are not counted until approved.',
+      f:`Original contract   ${f(j.contract)}\n+ Approved COs      ${f(c.coRev)}\n= Adjusted contract ${f(c.adj)}\n\nPending (not counted): ${f(c.pendCO)} in ${c.pendCOs.length} CO${c.pendCOs.length===1?'':'s'}`,src:'Sage + PM'};
+    case 'profit': return {t:'Forecast profit',plain:'Adjusted contract minus forecast final cost. The light compares it with the margin you bid.',
+      f:`Adjusted contract     ${f(c.adj)}\n− Forecast final cost ${f(c.EAC)}\n= Forecast profit     ${f(c.profit)}  (${pct(c.profitPct)})\n\nBid target ${pct(j.target,0)}. Green at 80% of target or better,\nyellow at 50–80%, red below 50% or a loss. This job: ${pct(c.ratio,0)} of target.`,src:'Calc'};
+    case 'BAC': return {t:'BAC — budget at completion',plain:'The total cost budget, plus the cost side of approved change orders.',f:`Original cost budget ${f(c.BAC-sum(CK.map(k=>c.coCost[k])))}\n+ Approved CO costs  ${f(sum(CK.map(k=>c.coCost[k])))}\n= BAC                ${f(c.BAC)}`,src:'Sage + PM'};
+    case 'PV': return {t:'PV — planned value',plain:'How much of the budget should be earned by today if the job followed its schedule.',f:`BAC ${f(c.BAC)} × planned ${pct(c.planned)} = ${f(c.PV)}\n\nPlanned % follows a normal S-curve from the start date\n(${fdate(j.start)}) over ${j.weeks} weeks.`,src:'Calc'};
+    case 'EV': return {t:'EV — earned value',plain:'The budget value of the work actually in place. This is the honest measure of progress in dollars.',f:`BAC ${f(c.BAC)} × % complete ${pct(c.p)} = ${f(c.EV)}`,src:'PM + Calc'};
+    case 'AC': return {t:'AC — actual cost of the work',plain:'Cost to date, but material counts only when it is installed. Material sitting on the roof is stock, not cost yet.',f:`Cost to date            ${f(c.ctd)}\n− Material invoiced      ${f(c.actual.M)}\n+ Material installed     ${f(c.matRec)}  (PO ${f(j.committed.M)} × ${pct(c.p,0)})\n= AC                     ${f(c.AC)}\n\nStock on site, not cost yet: ${f(c.matStored)}`,src:'Calc'};
+    case 'CV': return {t:'CV — cost variance',plain:'Earned value minus actual cost. Negative means the work so far cost more than budgeted.',f:`EV ${f(c.EV)} − AC ${f(c.AC)} = ${f(c.CV)}`,src:'Calc'};
+    case 'SV': return {t:'SV — schedule variance',plain:'Earned value minus planned value. Negative means behind schedule, in dollars of work.',f:`EV ${f(c.EV)} − PV ${f(c.PV)} = ${f(c.SV)}`,src:'Calc'};
+    case 'CPI': return {t:'CPI — cost performance',plain:`How much work you get for each dollar. ${num(c.CPI)} means $1.00 spent buys ${Math.round(c.CPI*100)}¢ of planned work.`,f:`EV ${f(c.EV)} ÷ AC ${f(c.AC)} = ${num(c.CPI)}\n\nAbove 1.00 is under budget. Below 0.90 raises an alert.`,src:'Calc'};
+    case 'SPI': return {t:'SPI — schedule performance',plain:`Pace against the plan. ${num(c.SPI)} means the crew is doing ${Math.round(c.SPI*100)}% of the planned work rate.`,f:`EV ${f(c.EV)} ÷ PV ${f(c.PV)} = ${num(c.SPI)}\n\nEarly in a job SPI swings a lot; read it with the dates.`,src:'Calc'};
+    case 'ETC': return {t:'ETC — estimate to complete',plain:'What the rest of the job costs if it keeps the same cost performance (CPI) as so far.',f:`(BAC ${f(c.BAC)} − EV ${f(c.EV)}) ÷ CPI ${num(c.CPI)} = ${f(c.ETC)}`,src:'Calc'};
+    case 'EACe': return {t:'EAC if the trend continues',plain:'Final cost if the rest of the job goes like the work so far.',f:`AC ${f(c.AC)} + ETC ${f(c.ETC)} = ${f(c.EACe)}\nProfit: ${f(c.adj)} − ${f(c.EACe)} = ${f(c.profitE)}`,src:'Calc'};
+    case 'VAC': return {t:'VAC — variance at completion',plain:'How far over or under the budget the job ends if the trend continues.',f:`BAC ${f(c.BAC)} − EAC ${f(c.EACe)} = ${f(c.VAC)}`,src:'Calc'};
+    case 'finish': return {t:'Forecast finish',plain:'The planned duration stretched or shrunk by the schedule pace (SPI).',f:`Start ${fdateY(j.start)} + ${j.weeks} weeks ÷ SPI ${num(c.SPI)}\n= ${fdateY(n2d(c.finishFc))}\nPlanned finish: ${fdateY(n2d(c.finishPlan))}  (${Math.round((c.finishFc-c.finishPlan)/7)} weeks ${c.finishFc>=c.finishPlan?'late':'early'})`,src:'Calc'};
+    case 'burn': return {t:'Burn rate and runway',plain:'How fast money is going out, and whether the budget lasts as long as the work.',f:`Burn rate = average weekly increase in AC, last 4 weeks\n          = ${f(c.burn)} per week\nBudget left = BAC ${f(c.BAC)} − AC ${f(c.AC)} = ${f(c.BAC-c.AC)}\nWeeks of budget left = ${f(c.BAC-c.AC)} ÷ ${f(c.burn)} = ${num(c.budgetWeeks,1)}\nWeeks of work left   = ${pct(1-c.p,0)} left ÷ ${pct(c.pace,1)} per week = ${num(c.workWeeks,1)}`,src:'Calc'};
+    case 'mat': return {t:'Material recognized vs stock on site',plain:'Material counts as cost when it is installed. Invoiced material that is not on the roof yet is stock.',f:`Material invoiced          ${f(c.actual.M)}\nInstalled = PO ${f(j.committed.M)} × ${pct(c.p,0)} = ${f(c.matRec)}\nStock on site              ${f(c.matStored)}`,src:'Sage + Calc'};
+    case 'ou': return {t:'Over / under billing',plain:'Billed so far versus the value of the work done. Under-billed means you are paying for the job before the owner pays you.',f:`Billed to date            ${f(j.prevBilled)}\n− Earned (${pct(c.p,0)} × ${f(c.adj)}) ${f(c.earnedRev)}\n= ${c.overUnder>=0?'Over-billed ':'Under-billed'}            ${f(Math.abs(c.overUnder))}`,src:'Sage + Calc'};
+    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:k==='L'||k==='E'?'Spent so far, plus the rest of the budget for the work that is left.':'The largest of budget, committed PO or subcontract, and what has been spent. Bought up front, so it does not move with % complete.',
+      f:k==='L'||k==='E'?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`:`max(budget ${f(c.budget[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}) = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`,src:'Sage + Calc'};}
+  }
+}
+
+/* ===================== VIEWS ===================== */
+const IC={
+ today:'<path d="M3 12l9-8 9 8"/><path d="M5 10v10h14V10"/>',
+ job:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+ unbilled:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ cos:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+ reports:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/>',
+ billing:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+ alerts:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ how:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.5 6.5l7 4.5M8.5 17.5l7-4.5"/>',
+ money:'<path d="M12 3v18"/><path d="M16.5 7.5C16 6 14.3 5 12 5 9.5 5 7.5 6.3 7.5 8.3 7.5 13 16.5 10.5 16.5 15.5 16.5 17.6 14.5 19 12 19 9.6 19 7.8 17.9 7.3 16.3"/>',
+ risk:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ doc:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+ collapse:'<path d="M4 5v14"/><path d="M15 7l-5 5 5 5"/><path d="M10 12h10"/>',
+ expand:'<path d="M20 5v14"/><path d="M9 7l5 5-5 5"/><path d="M4 12h10"/>',
+ play:'<path d="M8 5.5v13l11-6.5z"/>'
+};
+function icon(k,sz=20){return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`}
+const TABS=[['today','Today'],['job','Job detail'],['unbilled','Unbilled work'],['cos','Change orders'],['reports','Field reports'],['billing','Billing & docs'],['alerts','Alerts'],['how','How it works']];
+
+function srcChip(s){const m={Sage:'sage',PM:'pm',Calc:'calc'};return s.split(' + ').map(x=>`<span class="src ${m[x]||'calc'}">${x}</span>`).join(' ')}
+function sigPill(sig){return `<span class="pill ${sig}">${{good:'On track',warn:'Watch',bad:'At risk'}[sig]}</span>`}
+
+function vToday(){
+  const P=portfolio(st,ui.inc), P0=portfolio(st,false);
+  const rows=P.rows.slice().sort((a,b)=>a.risk-b.risk);
+  return `
+  <div class="view-h"><div><h2>Are we making money?</h2><p>Every active job, sorted so the one that needs you most is on top. Tap a job to see why.</p></div></div>
+  <div class="grid g4" data-tour="kpis">
+    <button class="kpi ${P.profit<0?'bad':''}" data-act="explain-port" data-k="profit"><span class="ico">${icon('money',18)}</span><div class="lab">Forecast profit, all jobs</div><div class="val num">${kmoney(P.profit)}</div><div class="sub">${pct(P.profit/P.contract)} of ${kmoney(P.contract)} in contracts</div></button>
+    <button class="kpi ${P.atRisk?'bad':''}" data-act="go" data-tab="alerts"><span class="ico">${icon('risk',18)}</span><div class="lab">Jobs at risk · watch</div><div class="val num">${P.atRisk} · ${P.watch}</div><div class="sub">${P.rows.length} active jobs</div></button>
+    <button class="kpi warn" data-act="go" data-tab="unbilled"><span class="ico">${icon('clock',18)}</span><div class="lab">Finished, not invoiced</div><div class="val num">${kmoney(P.unbilled)}</div><div class="sub">Not in Sage yet. ${ui.inc?'Counted below.':'<b>Hidden below.</b>'}</div></button>
+    <button class="kpi" data-act="go" data-tab="cos"><span class="ico">${icon('doc',18)}</span><div class="lab">Change orders pending</div><div class="val num">${kmoney(P.pendCO)}</div><div class="sub">${P.pendCOn} waiting on the owner</div></button>
+  </div>
+  <div class="section">
+    <label class="toggle" data-tour="hidden"><input type="checkbox" data-act="inc" ${ui.inc?'checked':''}><span class="sw"></span>
+      <span><span class="tt">Count work that is done but not invoiced yet</span><br><span class="ts">${ui.inc?`On: ${kmoney(P.unbilled)} of finished work is in the numbers.`:`Off: this is what Sage alone shows. Forecast profit would read ${kmoney(P0.profit)} instead of ${kmoney(portfolio(st,true).profit)}.`}</span></span></label>
+  </div>
+  <div class="section grid g2">
+    ${rows.map((c,i)=>jobCard(c,i===0)).join('')}
+  </div>`;
+}
+function jobCard(c, first){
+  const j=c.j; const hb=c.health.filter(h=>h.lv!=='info');
+  return `<button class="card ${c.sig}" data-act="open-job" data-job="${j.id}" ${first?'data-tour="firstcard"':''}>
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div style="min-width:0"><div class="jno">Job ${j.no}${j.certified?' · Certified payroll':''}</div><h3>${esc(j.short)}</h3></div>${sigPill(c.sig)}</div>
+    <div class="story">${story(c)}</div>
+    <div class="nums">
+      <div><div class="l">Contract</div><div class="v num">${kmoney(c.adj)}</div></div>
+      <div><div class="l">Cost to date</div><div class="v num">${kmoney(c.ctd)}</div></div>
+      <div><div class="l">Final cost</div><div class="v num">${kmoney(c.EAC)}</div></div>
+      <div><div class="l">Profit</div><div class="v num" style="color:var(--${c.sig})">${pct(c.profitPct)}</div></div>
+    </div>
+    <div class="prog"><div style="display:flex;justify-content:space-between"><span>${pct(c.p,0)} done</span><span>plan ${pct(c.planned,0)}</span></div><div class="track"><div class="done" style="width:${c.p*100}%"></div><div class="plan" style="left:calc(${c.planned*100}% - 1px)"></div></div></div>
+    ${hb.length?`<div class="badges">${hb.slice(0,3).map(h=>`<span class="badge ${h.lv}">${esc(h.text)}</span>`).join('')}${hb.length>3?`<span class="badge">+${hb.length-3} more</span>`:''}</div>`:''}
+  </button>`;
+}
+
+function jobChips(sel, act='pick-job'){
+  return `<div class="chips">${st.jobs.map(j=>{const c=calcJob(st,j,{inc:ui.inc});return `<button class="chip" data-act="${act}" data-job="${j.id}" aria-pressed="${sel===j.id}" style="--sigc:var(--${c.sig})"><span class="dot"></span>${j.no} ${esc(j.short)}</button>`}).join('')}</div>`;
+}
+
+function vJob(){
+  const j=J(ui.job);
+  const wp = ui.whatif[j.id];
+  return `
+  ${jobChips(j.id)}
+  <div class="section" id="job-head">${jobHead(j)}</div>
+  <div class="section whatif" data-tour="whatif">
+    <div><b>What if</b><div class="muted" style="font-size:14px">Move % complete and watch every number update.</div></div>
+    <input type="range" min="0" max="100" step="1" value="${Math.round((wp??j.progress)*100)}" data-act="whatif" aria-label="Percent complete">
+    <div style="display:flex;align-items:center;gap:10px"><span class="wv num" id="wv">${Math.round((wp??j.progress)*100)}%</span>
+      <button class="btn small" data-act="save-progress" ${wp==null?'disabled':''}>Save as this week's %</button></div>
+  </div>
+  <div id="job-body">${jobBody(j)}</div>`;
+}
+function jobHead(j){
+  const c=calcJob(st,j,{inc:ui.inc,p:ui.whatif[j.id]});
+  return `<div class="headline"><div class="t"><div class="jno muted" style="font-size:13px">Job ${j.no} · ${esc(j.client)} · ${esc(j.scope)}${j.certified?' · Certified payroll job':''}</div>
+    <h2>${esc(j.name)}</h2><div class="meta">Foreman ${esc(j.foreman)} · Started ${fdate(j.start)} · ${j.weeks}-week schedule · % complete updated ${fdate(j.progressDate)} ${srcChip('PM')}</div>
+    <p class="bigstory" data-tour="story">${story(c,true)}</p></div>${sigPill(c.sig)}</div>`;
+}
+function metric(key,label,val,cap,cls='',src='Calc'){
+  return `<button class="metric ${cls}" data-act="explain" data-k="${key}"><div class="lab"><span>${label}</span>${srcChip(src)}</div><div class="val num">${val}</div><div class="cap">${cap}</div><div class="q">Tap for the math</div></button>`;
+}
+function jobBody(j){
+  const c=calcJob(st,j,{inc:ui.inc,p:ui.whatif[j.id]});
+  const c0=calcJob(st,j,{inc:false,p:ui.whatif[j.id]});
+  const tot=c.ctd||1;
+  const efc = c.profitE<0?'bad':c.profitE/c.adj<j.target*.5?'warn':'good';
+  return `
+  <div class="section grid g4">
+    ${metric('adj','Contract',money(c.adj),`Original ${kmoney(j.contract)} + approved COs ${kmoney(c.coRev)}. Pending ${kmoney(c.pendCO)} not counted.`,'','Sage + PM')}
+    <button class="metric" data-act="explain" data-k="ctd"><div class="lab"><span>Cost to date</span>${srcChip('Sage + PM')}</div><div class="val num">${money(c.ctd)}</div>
+      <div class="stack" aria-hidden="true"><span style="width:${c.confirmed/tot*100}%;background:var(--sage)"></span><span style="width:${c.pending/tot*100}%;background:var(--warn)"></span><span style="width:${c.estimated/tot*100}%;background:var(--pm)"></span></div>
+      <div class="legend"><span><i style="background:var(--sage)"></i>Sage ${kmoney(c.confirmed)}</span><span><i style="background:var(--warn)"></i>Awaiting approval ${kmoney(c.pending)}</span><span><i style="background:var(--pm)"></i>Not invoiced ${kmoney(c.estimated)}</span></div></button>
+    ${metric('eac','Forecast final cost',money(c.EAC),`Budget ${kmoney(c.BAC)}. ${c.EAC>c.BAC?kmoney(c.EAC-c.BAC)+' over':'Within budget'}.`,c.EAC>c.BAC?'warn':'')}
+    ${metric('profit','Forecast profit',money(c.profit),`${pct(c.profitPct)} vs ${pct(j.target,0)} bid target`,c.sig)}
+  </div>
+
+  <div class="section"><h3>Two ways to see the end of this job</h3>
+  <div class="two" data-tour="two-forecasts">
+    <div class="fc ${c.sig}"><div class="h">If the rest goes to budget</div><div class="big num">${money(c.profit)}</div><p>Labor and equipment finish at budget rates from here; material and subs at their POs. Final cost ${money(c.EAC)}.</p></div>
+    <div class="fc ${efc}"><div class="h">If the rest goes like the work so far</div><div class="big num">${money(c.profitE)}</div><p>Uses CPI ${num(c.CPI)}: the rest of the job costs as much more as the first ${pct(c.p,0)} did. Final cost ${money(c.EACe)}.</p></div>
+  </div>
+  <p class="notes">${Math.abs(c.profit-c.profitE)>1000?`The truth is likely between ${kmoney(Math.min(c.profit,c.profitE))} and ${kmoney(Math.max(c.profit,c.profitE))}. The gap is what the crew can still win back.`:'Both views agree: the job is running at budget efficiency.'}
+   ${ui.inc&&c.estimated>0?` Without the ${kmoney(c.estimated)} of unbilled work, Sage alone would show ${kmoney(c0.profit)} and ${kmoney(c0.profitE)}.`:''}</p></div>
+
+  <div class="section"><h3>Cost by type ${srcChip('Sage + Calc')}</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Type</th><th class="n">Budget</th><th class="n">Committed</th><th class="n">Spent</th><th>Used</th><th class="n">Forecast</th><th class="n">Over / under</th></tr></thead>
+    <tbody>${CK.map(k=>{const u=c.budget[k]?c.actual[k]/c.budget[k]:0, v=c.fc[k]-c.budget[k];const col=u>=.8&&v>0?'var(--bad)':u>=.8?'var(--warn)':'var(--ink-2)';
+      return `<tr><td><b>${CAT[k]}</b>${c.accBy[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.accBy[k])} not invoiced</div>`:''}</td><td class="n">${money(c.budget[k])}</td><td class="n">${j.committed[k]?money(j.committed[k]):'<span class="muted">—</span>'}</td><td class="n">${money(c.actual[k])}</td>
+      <td><span class="bar-mini"><span style="width:${Math.min(100,u*100)}%;background:${col}"></span></span><span class="num" style="color:${col}">${pct(u,0)}</span></td>
+      <td class="n"><button class="cellbtn" data-act="explain" data-k="cat" data-x="${k}">${money(c.fc[k])}</button></td><td class="n ${v>0?'up':'down'}">${v>0?'+':''}${money(v)}</td></tr>`}).join('')}
+    <tr class="tot"><td>Total</td><td class="n">${money(c.BAC)}</td><td class="n">${money(sum(CK.map(k=>j.committed[k])))}</td><td class="n">${money(c.ctd)}</td><td>${pct(c.ctd/c.BAC,0)}</td><td class="n">${money(c.EAC)}</td><td class="n ${c.EAC>c.BAC?'up':'down'}">${c.EAC>c.BAC?'+':''}${money(c.EAC-c.BAC)}</td></tr></tbody></table></div>
+  <p class="notes">Used turns red at 80% of a budget line when the forecast is over. Approved change orders add to the budget line they belong to.</p></div>
+
+  <div class="section"><h3>Earned value ${srcChip('Calc')}</h3>
+  <div class="grid g4" data-tour="evm">
+    ${metric('BAC','BAC',money(c.BAC),'Total cost budget')}
+    ${metric('PV','PV',money(c.PV),`Should be done by today (${pct(c.planned,0)} planned)`)}
+    ${metric('EV','EV',money(c.EV),`Actually done (${pct(c.p,0)} complete)`,'','PM + Calc')}
+    ${metric('AC','AC',money(c.AC),'What that work cost (installed material only)')}
+    ${metric('CV','CV',money(c.CV),c.CV<0?'Work so far cost more than budget':'Work so far came in under budget',c.CV<0?'bad':'good')}
+    ${metric('SV','SV',money(c.SV),c.SV<0?'Behind schedule, in dollars of work':'Ahead of schedule',c.SV<0?'warn':'good')}
+    ${metric('CPI','CPI',num(c.CPI),`$1 spent buys ${Math.round(c.CPI*100)}¢ of work`,c.CPI<.9?'bad':c.CPI<1?'warn':'good')}
+    ${metric('SPI','SPI',num(c.SPI),`Pace is ${Math.round(c.SPI*100)}% of plan`,c.SPI<.9?'warn':'good')}
+    ${metric('ETC','ETC',money(c.ETC),'Cost to finish at this efficiency')}
+    ${metric('EACe','EAC (trend)',money(c.EACe),'Final cost at this efficiency',c.EACe>c.adj?'bad':'')}
+    ${metric('VAC','VAC',money(c.VAC),c.VAC<0?'Over budget at the end':'Under budget at the end',c.VAC<0?'bad':'good')}
+    ${metric('finish','Forecast finish',fdate(n2d(c.finishFc)),`Plan ${fdate(n2d(c.finishPlan))}`,c.finishFc>c.finishPlan+6?'warn':'')}
+  </div></div>
+
+  <div class="section grid g3">
+    <div class="panel" style="grid-column:span 2;min-width:0"><h3 style="font-size:18px;margin-bottom:4px">Planned vs earned vs spent</h3><div class="muted" style="font-size:14px">Weekly snapshots. Earned below spent means each dollar buys less than planned.</div>${scurve(c)}</div>
+    <div class="grid" style="align-content:start">
+      ${metric('burn','Burn rate',money(c.burn)+'/wk',`${num(c.budgetWeeks,1)} weeks of budget left vs ${num(c.workWeeks,1)} weeks of work`,c.budgetWeeks<c.workWeeks?'bad':'good')}
+      ${metric('mat','Material',money(c.matRec),`installed of ${money(c.actual.M)} invoiced. ${money(c.matStored)} is stock on site.`,'','Sage + Calc')}
+      ${metric('ou','Over / under billing',(c.overUnder<0?'Under ':'Over ')+money(Math.abs(c.overUnder)),c.overUnder<0?'You are funding this job':'Billed ahead of the work',c.overUnder<0?'warn':'')}
+    </div>
+  </div>
+
+  <div class="section"><h3>Data health</h3>${c.health.length?`<div class="list">${c.health.map(h=>`<div class="item"><div><span class="pill ${h.lv==='info'?'info':h.lv}">${h.lv==='bad'?'Fix':h.lv==='warn'?'Check':'Note'}</span> <span style="margin-left:6px">${esc(h.text)}</span></div><div class="acts"><button class="btn small" data-act="go" data-tab="${h.tab}">Open</button></div></div>`).join('')}</div>`:'<div class="okmsg">All inputs are current and nothing is counted twice.</div>'}</div>`;
+}
+
+function scurve(c){
+  const j=c.j, W=640, H=250, l=56, r=12, t=14, b=34;
+  const start=d2n(j.start), end=d2n(j.start)+j.weeks*7;
+  const xs=n=>l+(n-start)/(end-start)*(W-l-r);
+  const ymax=Math.max(c.BAC, c.EACe, ...st.snaps[j.id].map(s=>s.ac), c.AC)*1.05;
+  const ys=v=>t+(1-v/ymax)*(H-t-b);
+  let pv='';for(let i=0;i<=40;i++){const n=start+(end-start)*i/40;pv+=(i?'L':'M')+xs(n).toFixed(1)+' '+ys(c.BAC*S(i/40)).toFixed(1)}
+  const pts=st.snaps[j.id].slice(0,-1).map(s=>({n:d2n(s.date),ev:c.BAC*s.ev,ac:s.ac})); pts.push({n:TN,ev:c.EV,ac:c.AC});
+  const line=k=>pts.map((p,i)=>(i?'L':'M')+xs(p.n).toFixed(1)+' '+ys(p[k]).toFixed(1)).join('');
+  const ticks=[0,.25,.5,.75,1].map(f=>ymax*f);
+  const months=[];for(let n=start;n<=end;n++){const dd=n2d(n);if(dd.endsWith('-01'))months.push(n)}
+  const area = line('ev')+`L${xs(TN).toFixed(1)} ${ys(0).toFixed(1)}L${xs(pts[0].n).toFixed(1)} ${ys(0).toFixed(1)}Z`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="S-curve of planned, earned and actual cost">
+    <defs><linearGradient id="evg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--chart)" stop-opacity=".35"/><stop offset="1" stop-color="var(--chart)" stop-opacity="0"/></linearGradient></defs>
+    ${ticks.map(v=>`<line x1="${l}" x2="${W-r}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${l-6}" y="${ys(v)+4}" text-anchor="end">${kmoney(v)}</text>`).join('')}
+    ${months.map(n=>`<text x="${xs(n)}" y="${H-12}" text-anchor="middle">${MON[+n2d(n).slice(5,7)-1]}</text>`).join('')}
+    <line x1="${l}" x2="${W-r}" y1="${ys(c.BAC)}" y2="${ys(c.BAC)}" stroke="var(--ink-3)" stroke-dasharray="2 4"/><text x="${W-r}" y="${ys(c.BAC)-5}" text-anchor="end">Budget ${kmoney(c.BAC)}</text>
+    <line x1="${xs(TN)}" x2="${xs(TN)}" y1="${t}" y2="${H-b}" stroke="var(--ink-3)"/><text x="${xs(TN)+4}" y="${t+10}">Today</text>
+    <path d="${pv}" fill="none" stroke="var(--ink-3)" stroke-width="2" stroke-dasharray="6 5"/>
+    <path d="${area}" fill="url(#evg)"/>
+    <path d="${line('ac')}" fill="none" stroke="var(--bad)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${line('ev')}" fill="none" stroke="var(--chart)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${xs(TN)}" cy="${ys(c.AC)}" r="5" fill="#fff" stroke="var(--bad)" stroke-width="2.5"/><circle cx="${xs(TN)}" cy="${ys(c.EV)}" r="5" fill="#fff" stroke="var(--chart)" stroke-width="2.5"/>
+    <circle cx="${xs(end)}" cy="${ys(c.EACe)}" r="5" fill="none" stroke="var(--bad)" stroke-width="2"/><text x="${xs(end)-8}" y="${ys(c.EACe)+(c.EACe>c.BAC?-8:16)}" text-anchor="end">Trend ${kmoney(c.EACe)}</text>
+  </svg>
+  <div class="legend"><span><i style="background:var(--ink-3)"></i>Planned (PV)</span><span><i style="background:var(--chart)"></i>Earned (EV)</span><span><i style="background:var(--bad)"></i>Spent (AC)</span></div>`;
+}
+
+function vUnbilled(){
+  const items=st.accruals.slice().sort((a,b)=>({Invoiced:0,Open:1,Closed:2}[a.status]-{Invoiced:0,Open:1,Closed:2}[b.status])||d2n(a.done)-d2n(b.done));
+  const open=st.accruals.filter(a=>a.status!=='Closed');
+  const bk=[[0,15],[16,30],[31,60],[61,9999]].map(([a,b])=>{const xs=open.filter(x=>x.status==='Open'&&age(x.done)>=a&&age(x.done)<=b);return {a,b,n:xs.length,v:sum(xs.map(x=>x.amount))}});
+  const dbl=open.filter(a=>a.status==='Invoiced'&&candidates(st,a).length);
+  return `<div class="view-h"><div><h2>Work done, not invoiced yet</h2><p>Subs, rentals and agencies bill weeks late. Sage cannot see this money until the invoice arrives, so it lives here. Adding one takes about 30 seconds.</p></div><button class="btn primary" data-act="new-acc">+ Add unbilled work</button></div>
+  ${dbl.map(a=>{const v=candidates(st,a)[0];return `<div class="banner bad" data-tour="double"><div><div class="bt">Counted twice: ${money(a.amount)}</div><div>${esc(a.vendor)} invoice #${esc(v.no)} posted in Sage on ${fdate(v.date)}, and the same work is still open here. Close it to stop counting it twice.</div></div><button class="btn primary" data-act="close-acc" data-id="${a.id}">Close and match</button></div>`}).join('')}
+  <div class="section buckets">${bk.map((x,i)=>`<div class="bucket ${i===3&&x.n?'bad':i>=2&&x.n?'warn':''}"><div class="l">${x.b>999?'60+ days':x.a+'–'+x.b+' days'}</div><div class="v num">${money(x.v)}</div><div class="muted" style="font-size:13px">${x.n} item${x.n===1?'':'s'}, open</div></div>`).join('')}</div>
+  <div class="section list">${items.map(a=>{const j=J(a.job);const ag=age(a.done);const conf=a.status==='Invoiced'?'High':ag<30?'Medium':'Low';
+    return `<div class="item"><div><div class="ti">${esc(a.vendor)} · ${money(a.amount)}</div><div class="su">${esc(a.what)} · ${CAT[a.cat]} · Job ${j.no} ${esc(j.short)}</div>
+      <div class="badges" style="margin-top:6px"><span class="pill ${a.status==='Closed'?'info':a.status==='Invoiced'?'good':ag>=30?'bad':'warn'}">${a.status}</span>
+      ${a.status!=='Closed'?`<span class="badge">Done ${fdate(a.done)} · ${ag} days</span><span class="badge ${conf==='Low'?'bad':conf==='Medium'?'warn':''}">Confidence: ${conf}</span>`:`<span class="badge">Matched to Sage #${esc(a.matched)} · not counted</span>`}</div></div>
+      <div class="acts">${a.status==='Open'?`<button class="btn small" data-act="inv-acc" data-id="${a.id}">Vendor sent invoice</button>`:''}${a.status!=='Closed'?`<button class="btn small" data-act="close-acc" data-id="${a.id}">Close</button>`:''}</div></div>`}).join('')}</div>
+  <p class="notes">Open → the work is done. Invoiced → the vendor has sent the bill but it is not posted in Sage. Closed → Sage has it, so it drops out here. Closing needs a matching Sage invoice: same job, same vendor, amount within 10%.</p>`;
+}
+
+function vCOs(){
+  const cols=['Field reported','Draft','Submitted','Approved','Rejected'];
+  const P=portfolio(st,true);
+  return `<div class="view-h"><div><h2>Change orders</h2><p>From the field report to the signed CO to the invoice. Approved ones go into the contract and the budget. Pending ones never touch the profit until signed.</p></div><button class="btn primary" data-act="new-co">+ New change order</button></div>
+  <div class="grid g4"><div class="kpi"><div class="lab">Approved</div><div class="val num" style="color:var(--good)">${kmoney(sum(st.cos.filter(c=>c.status==='Approved').map(c=>c.approvedAmt)))}</div><div class="sub">In contracts now</div></div>
+  <div class="kpi"><div class="lab">Waiting on owner</div><div class="val num">${kmoney(P.pendCO)}</div><div class="sub">${P.pendCOn} draft or submitted</div></div>
+  <div class="kpi warn"><div class="lab">Waiting 30+ days</div><div class="val num">${kmoney(sum(st.cos.filter(c=>c.status==='Submitted'&&age(c.submitted)>=30).map(c=>c.price)))}</div><div class="sub">Chase these first</div></div>
+  <div class="kpi"><div class="lab">Not priced yet</div><div class="val num">${st.cos.filter(c=>c.status==='Field reported').length}</div><div class="sub">Found in the field</div></div></div>
+  <div class="section pipe" data-tour="pipeline">${cols.map(s=>{const xs=st.cos.filter(c=>c.status===s);return `<div class="col"><h4><span>${s}</span><span>${xs.length}</span></h4><div class="sum num">${kmoney(sum(xs.map(c=>s==='Approved'?c.approvedAmt:c.price)))}</div>
+    ${xs.map(c=>{const j=J(c.job);const warn=(c.status==='Submitted'&&age(c.submitted)>=30)?`Waiting ${age(c.submitted)} days`:(c.status!=='Approved'&&c.status!=='Rejected'&&(!c.cause||!c.what||!c.evidence))?'No cause or proof':'';
+      return `<button class="co" data-act="open-co" data-id="${c.id}"><span class="no">${esc(c.no)} · ${esc(j.short)}</span><span class="ct">${esc(c.title)}</span><span class="cp num">${c.price?money(s==='Approved'?c.approvedAmt:c.price):'<span class="muted">Price needed</span>'}</span>${warn?`<span class="cw">${warn}</span>`:''}</button>`}).join('')}</div>`}).join('')}</div>
+  <p class="notes">A change order's cost is never added to cost to date. Real costs come only from Sage and unbilled work, so a CO can't be counted twice.</p>`;
+}
+
+function photo(kind){
+  const lab={deck:'Area C · wet insulation at drain',cap:'West half · cap sheet',coping:'East parapet · coping',tearoff:'Area 1 · tear-off',user:'Photo'}[kind]||'Photo';
+  const svg=`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 260'><defs><linearGradient id='s' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#9fb8cc'/><stop offset='1' stop-color='#d8e3ea'/></linearGradient></defs><rect width='400' height='260' fill='url(#s)'/><polygon points='0,150 400,110 400,260 0,260' fill='${kind==='deck'?'#5d5a52':kind==='tearoff'?'#6b5e4e':'#3f4a52'}'/><polygon points='0,150 400,110 400,118 0,158' fill='#c9ced2'/>${kind==='deck'?"<ellipse cx='210' cy='190' rx='70' ry='26' fill='#2f3a3f' opacity='.75'/><circle cx='210' cy='190' r='10' fill='#1d2427'/>":''}${kind==='coping'?"<rect x='0' y='96' width='400' height='14' fill='#b7bec4'/>":''}<rect x='10' y='222' width='${lab.length*7.4+20}' height='26' rx='5' fill='rgba(0,0,0,.55)'/><text x='20' y='240' font-family='Arial' font-size='14' fill='white'>${lab}</text></svg>`;
+  return 'data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+}
+function vReports(){
+  const today=st.reports.filter(r=>r.date===TODAY), older=st.reports.filter(r=>r.date!==TODAY).slice(0,3);
+  const missing=st.jobs.filter(j=>!today.some(r=>r.job===j.id));
+  return `<div class="view-h"><div><h2>Field reports · ${fdateY(TODAY)}</h2><p>The foreman sends this from the roof in two minutes. Extra work turns into a change order with one tap, with the photo and the date already on it.</p></div><button class="btn primary" data-act="new-rep">+ New report</button></div>
+  ${missing.map(j=>`<div class="missing section"><b style="color:var(--bad)">No report yet today: ${j.no} ${esc(j.short)}</b><div class="muted">Last report ${fdate((st.reports.find(r=>r.job===j.id)||{}).date)} from ${esc(j.foreman)}. Tap to send a reminder.</div><div style="margin-top:8px"><button class="btn small" data-act="remind" data-job="${j.id}">Send reminder</button></div></div>`).join('')}
+  <div class="section list">${today.concat(older).map(r=>repCard(r)).join('')}</div>
+  <div class="section"><h3>Open issues</h3><div class="tablebox"><table><thead><tr><th>Job</th><th>What</th><th>Who</th><th>Next step</th><th>Due</th><th></th></tr></thead><tbody>
+  ${st.issues.map(i=>{const j=J(i.job);const late=d2n(i.due)<TN&&i.status==='Open';return `<tr><td>${j.no}</td><td class="wrapcell">${esc(i.what)}</td><td>${esc(i.who)}</td><td class="wrapcell">${esc(i.next)}</td><td class="${late?'up':''}">${fdate(i.due)}</td><td>${i.status==='Open'?`<button class="btn small" data-act="done-issue" data-id="${i.id}">Done</button>`:'<span class="pill good">Done</span>'}</td></tr>`}).join('')}
+  </tbody></table></div></div>`;
+}
+function repCard(r){
+  const j=J(r.job); const co=r.coId&&st.cos.find(c=>c.id===r.coId);
+  return `<div class="rep"><img src="${r.photoData||photo(r.photo)}" alt="Site photo, ${esc(j.short)}"><div class="rb">
+    <div class="rh"><div><div class="jno muted" style="font-size:13px">Job ${j.no} · ${fdate(r.date)}</div><b style="font-size:18px">${esc(j.short)}</b></div><span class="muted">${esc(r.foreman)}</span></div>
+    <div class="facts"><span><b>${r.crew}</b> crew</span><span><b>${r.hours}</b> hours</span><span>${esc(r.weather)}</span></div>
+    <div>${esc(r.notes)}</div>
+    ${r.extra?`<div class="flag extra" ${r.id==='r1'?'data-tour="extra"':''}><b>Extra work found:</b> ${esc(r.extraText)}<div style="margin-top:8px">${co?`<button class="btn small" data-act="open-co" data-id="${co.id}">Open ${esc(co.no)} (${co.status})</button>`:`<button class="btn small primary" data-act="rep-to-co" data-id="${r.id}">Turn into change order</button>`}</div></div>`:''}
+    ${r.issue?`<div class="flag issue"><b>Issue:</b> ${esc(r.issueText)}</div>`:''}
+  </div></div>`;
+}
+
+function vBilling(){
+  const rows=st.jobs.map(j=>calcJob(st,j,{inc:ui.inc}));
+  const j=J(ui.payJob), c=calcJob(st,j,{inc:ui.inc});
+  const sov=j.sov.map(s=>({item:s[0],v:s[1],p:s[2]}));
+  st.cos.filter(x=>x.job===j.id&&x.status==='Approved').forEach(x=>sov.push({item:x.no.replace(j.no+'-','')+' '+x.title,v:x.approvedAmt,p:1,co:true}));
+  const done=sum(sov.map(s=>s.v*s.p)), ret=done*.10, prev=j.prevBilled*(1-.10), due=done-ret-prev;
+  const docs=st.docs.slice().sort((a,b)=>(a.done-b.done)||d2n(a.due)-d2n(b.due));
+  return `<div class="view-h"><div><h2>Billing & documents</h2><p>Are we billing what we earned, and what paperwork is due before the next pay app.</p></div></div>
+  <div class="section"><h3>Billed vs earned, all jobs ${srcChip('Sage + Calc')}</h3>
+  <div class="tablebox" data-tour="wip"><table><thead><tr><th>Job</th><th class="n">Contract</th><th class="n">% complete</th><th class="n">Earned</th><th class="n">Billed to date</th><th class="n">Over / (under)</th><th>Meaning</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${r.j.no}</b> ${esc(r.j.short)}</td><td class="n">${money(r.adj)}</td><td class="n">${pct(r.p,0)}</td><td class="n">${money(r.earnedRev)}</td><td class="n">${money(r.j.prevBilled)}</td><td class="n ${r.overUnder<0?'up':''}"><button class="cellbtn" data-act="explain-job" data-job="${r.j.id}" data-k="ou">${r.overUnder<0?'('+money(-r.overUnder)+')':money(r.overUnder)}</button></td><td class="muted">${r.overUnder<0?'Under-billed: bill more this month':'Billed ahead: keep it, but watch the end'}</td></tr>`).join('')}
+  <tr class="tot"><td>Total</td><td class="n">${money(sum(rows.map(r=>r.adj)))}</td><td></td><td class="n">${money(sum(rows.map(r=>r.earnedRev)))}</td><td class="n">${money(sum(rows.map(r=>r.j.prevBilled)))}</td><td class="n">${money(sum(rows.map(r=>r.overUnder)))}</td><td></td></tr></tbody></table></div></div>
+  <div class="section"><h3>December pay app</h3>${jobChips(j.id,'pick-pay')}
+  <div class="tablebox" style="margin-top:10px"><table><thead><tr><th>Schedule of values</th><th class="n">Value</th><th>% complete</th><th class="n">Completed to date</th></tr></thead><tbody>
+  ${sov.map((s,i)=>`<tr><td>${esc(s.item)}${s.co?' <span class="src pm">CO</span>':''}</td><td class="n">${money(s.v)}</td><td>${s.co?pct(s.p,0):`<span style="display:inline-flex;align-items:center;gap:6px"><button class="btn small" data-act="sov" data-i="${i}" data-d="-0.05" aria-label="Less">−</button><span class="num" style="min-width:4ch;text-align:center">${pct(s.p,0)}</span><button class="btn small" data-act="sov" data-i="${i}" data-d="0.05" aria-label="More">+</button></span>`}</td><td class="n">${money(s.v*s.p)}</td></tr>`).join('')}
+  <tr class="tot"><td>Work completed to date</td><td class="n">${money(sum(sov.map(s=>s.v)))}</td><td>${pct(done/sum(sov.map(s=>s.v)),0)}</td><td class="n">${money(done)}</td></tr>
+  <tr><td>Less retainage 10%</td><td></td><td></td><td class="n">−${money(ret)}</td></tr>
+  <tr><td>Less previous applications (net)</td><td></td><td></td><td class="n">−${money(prev)}</td></tr>
+  <tr class="tot"><td>Current payment due</td><td></td><td></td><td class="n">${money(due)}</td></tr></tbody></table></div></div>
+  <div class="section"><h3>Paperwork due</h3><div class="list">${docs.map(d=>{const jj=J(d.job);const late=!d.done&&d2n(d.due)<TN, soon=!d.done&&!late&&d2n(d.due)-TN<=7;
+    return `<div class="item"><div><div class="ti">${esc(d.type)} · ${esc(d.title)}</div><div class="su">Job ${jj.no} ${esc(jj.short)} · due ${fdate(d.due)}</div></div><div class="acts"><span class="pill ${d.done?'good':late?'bad':soon?'warn':'info'}">${d.done?'Done':late?'Overdue':soon?'This week':'Upcoming'}</span>${d.done?'':`<button class="btn small" data-act="doc-done" data-id="${d.id}">Mark done</button>`}</div></div>`}).join('')}</div></div>`;
+}
+
+function vAlerts(){
+  const A=alerts(st); const P=portfolio(st,true);
+  const top=P.rows.slice().sort((a,b)=>a.risk-b.risk).slice(0,3);
+  return `<div class="view-h"><div><h2>Alerts</h2><p>The board checks every job each morning and tells you before the numbers surprise you. The same list goes out by email.</p></div><button class="btn primary" data-act="owner" data-tour="owner">Monday owner summary</button></div>
+  <div class="list">${A.map(a=>{const j=J(a.job);return `<div class="item"><div><div><span class="pill ${a.lv}">${a.lv==='bad'?'Act now':'Check'}</span></div><div class="ti" style="margin-top:6px">${esc(a.title)}</div><div class="su">${esc(a.text)}</div></div><div class="acts"><button class="btn small" data-act="go-job" data-job="${a.job}" data-tab="${a.tab}">Open</button></div></div>`}).join('')}</div>`;
+}
+function ownerSummary(){
+  const P=portfolio(st,true); const top=P.rows.slice().sort((a,b)=>a.risk-b.risk).slice(0,3);
+  const cnt={good:0,warn:0,bad:0};P.rows.forEach(r=>cnt[r.sig]++);
+  return {t:'Monday owner summary',body:`<div class="muted">Sent every Monday 7:00 AM · one page</div>
+  <div class="grid g3"><div class="kpi"><div class="lab">Forecast profit</div><div class="val num">${kmoney(P.profit)}</div><div class="sub">${pct(P.profit/P.contract)} on ${kmoney(P.contract)}</div></div><div class="kpi"><div class="lab">Jobs</div><div class="val num" style="font-size:24px"><span style="color:var(--good)">${cnt.good}</span> · <span style="color:var(--warn)">${cnt.warn}</span> · <span style="color:var(--bad)">${cnt.bad}</span></div><div class="sub">on track · watch · at risk</div></div><div class="kpi"><div class="lab">Pending COs</div><div class="val num">${kmoney(P.pendCO)}</div><div class="sub">${P.pendCOn} waiting</div></div></div>
+  <div><b>Needs attention first</b><ol style="margin:6px 0 0;padding-left:20px;display:grid;gap:8px">${top.map(r=>`<li><b>${r.j.no} ${esc(r.j.short)}</b> ${sigPill(r.sig)}<br><span class="muted">${story(r).replace(/<[^>]+>/g,'')}</span></li>`).join('')}</ol></div>
+  <div class="muted">Unbilled work across jobs: ${money(P.unbilled)}. Under-billed jobs: ${P.rows.filter(r=>r.overUnder<0).map(r=>r.j.no).join(', ')||'none'}.</div>`};
+}
+
+function vHow(){
+  return `<div class="view-h"><div><h2>How the numbers flow</h2><p>Sage stays the book of record. The board only reads from it, then adds the few things only the PM and the field know.</p></div></div>
+  <div class="panel"><svg class="flow" viewBox="0 0 900 400" role="img" aria-label="Data flow from Sage, the field and the PM into the Margin Board">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--ink-3)"/></marker></defs>
+    <g><rect x="20" y="30" width="250" height="150" rx="12" fill="var(--sage-soft)" stroke="var(--sage)"/><text x="40" y="62" font-weight="700" font-size="18" style="fill:var(--sage)">Sage 300 CRE · read only</text>
+    ${['Contracts and budgets','Costs posted, by cost code','POs and subcontracts','Invoices waiting approval','Billed to date'].map((s,i)=>`<text x="40" y="${92+i*19}" font-size="14">${s}</text>`).join('')}</g>
+    <g><rect x="20" y="220" width="250" height="150" rx="12" fill="var(--pm-soft)" stroke="var(--pm)"/><text x="40" y="252" font-weight="700" font-size="18" style="fill:var(--pm)">PM and field · 2 min a day</text>
+    ${['% complete (once a week)','Work done, not invoiced','Daily report and photos','Change order status'].map((s,i)=>`<text x="40" y="${282+i*19}" font-size="14">${s}</text>`).join('')}</g>
+    <rect x="345" y="120" width="210" height="160" rx="22" fill="var(--accent)"/><text x="450" y="185" text-anchor="middle" font-weight="600" font-size="26" style="fill:var(--on-accent);font-family:var(--f-display)">Margin Board</text><text x="450" y="212" text-anchor="middle" font-size="14" style="fill:var(--on-accent)">every number shows</text><text x="450" y="230" text-anchor="middle" font-size="14" style="fill:var(--on-accent)">where it came from</text>
+    <path d="M270 105 C310 105 310 170 340 170" fill="none" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ar)"/>
+    <path d="M270 295 C310 295 310 230 340 230" fill="none" stroke="var(--ink-3)" stroke-width="2" marker-end="url(#ar)"/>
+    ${['Profit forecast per job','Earned value, CPI, SPI','Alerts every morning','Pay app and billed vs earned','Monday owner summary'].map((s,i)=>`<g><rect x="630" y="${40+i*68}" width="250" height="50" rx="10" fill="var(--surface-2)" stroke="var(--line)"/><text x="648" y="${71+i*68}" font-size="15" font-weight="600">${s}</text><path d="M555 200 C595 200 595 ${65+i*68} 626 ${65+i*68}" fill="none" stroke="var(--ink-3)" stroke-width="1.5" marker-end="url(#ar)"/></g>`).join('')}
+  </svg></div>
+  <div class="section grid g3">
+    <div class="panel"><h3 style="font-size:19px">Nothing changes in Sage</h3><p class="muted">The board connects with a read-only Sage login, the same way Excel report tools do. It never posts, edits or deletes.</p></div>
+    <div class="panel"><h3 style="font-size:19px">No double counting</h3><p class="muted">Unbilled work drops out the moment the matching invoice posts in Sage. Change order costs never go into cost to date.</p></div>
+    <div class="panel"><h3 style="font-size:19px">Two minutes a day</h3><p class="muted">The PM updates % complete once a week. Foremen send a short report with a photo. Everything else comes from Sage.</p></div>
+  </div>
+  <p class="notes">Every number carries a tag: ${srcChip('Sage')} from Sage, ${srcChip('PM')} entered by the PM or field, ${srcChip('Calc')} worked out by the board. Tap any number on a job to see its math.</p>`;
+}
+
+/* ===================== DRAWERS ===================== */
+function drawerHTML(){
+  const d=ui.drawer; if(!d) return '';
+  let h='', body='', foot='';
+  if(d.type==='explain'){const e=d.e; h=e.t; body=`<p style="margin:0;font-size:17px">${esc(e.plain)}</p><div class="formula">${esc(e.f)}</div><div>${srcChip(e.src)}</div>`; foot=`<button class="btn primary" data-act="close">Got it</button>`;}
+  if(d.type==='owner'){const o=ownerSummary();h=o.t;body=o.body;foot=`<button class="btn primary" data-act="close">Close</button>`;}
+  if(d.type==='acc'){h='Add unbilled work';body=`<div class="muted">Work that is finished but has no invoice in Sage yet.</div>
+    <div class="fld"><label for="f-job">Job</label><select id="f-job">${st.jobs.map(j=>`<option value="${j.id}" ${j.id===ui.job?'selected':''}>${j.no} ${esc(j.short)}</option>`).join('')}</select></div>
+    <div class="fld"><label for="f-vendor">Vendor</label><input id="f-vendor" list="vendors" placeholder="e.g. Atlas Crane & Rigging" value="${esc(d.v?.vendor||'')}"><datalist id="vendors">${[...new Set(st.accruals.map(a=>a.vendor).concat(st.invoices.map(v=>v.vendor)))].map(v=>`<option value="${esc(v)}">`).join('')}</datalist></div>
+    <div class="fld"><label for="f-what">What was done</label><input id="f-what" value="${esc(d.v?.what||'')}" placeholder="e.g. 2 crane days"></div>
+    <div class="row2"><div class="fld"><label for="f-cat">Cost type</label><select id="f-cat">${CK.map(k=>`<option value="${k}" ${d.v?.cat===k?'selected':''}>${CAT[k]}</option>`).join('')}</select></div>
+    <div class="fld"><label for="f-amt">Amount ($)</label><input id="f-amt" type="number" inputmode="decimal" min="1" value="${esc(d.v?.amount||'')}"></div></div>
+    <div class="fld"><label for="f-done">Work finished on</label><input id="f-done" type="date" max="${TODAY}" value="${esc(d.v?.done||TODAY)}"></div>
+    ${d.err?`<div class="err">${d.err}</div>`:''}`;
+    foot=`<button class="btn" data-act="close">Cancel</button>${d.dup?`<button class="btn" data-act="save-acc" data-force="1">Add anyway</button>`:''}<button class="btn primary" data-act="save-acc">Add</button>`;}
+  if(d.type==='close'){const a=st.accruals.find(x=>x.id===d.id), cs=candidates(st,a);h='Close unbilled work';
+    body=`<div><b>${esc(a.vendor)} · ${money(a.amount)}</b><div class="muted">${esc(a.what)} · Job ${J(a.job).no}</div></div>
+    ${cs.length?`<div>Pick the Sage invoice for this work. Once matched, the board counts the Sage invoice only.</div>${cs.map((v,i)=>`<label class="cand"><input type="radio" name="cand" value="${esc(v.no)}" ${i===0?'checked':''}><span><b>#${esc(v.no)}</b> · ${esc(v.vendor)} · ${money(v.amount)} · posted ${fdate(v.date)}</span></label>`).join('')}`
+    :`<div class="err"><b>Can't close yet.</b> No Sage invoice from ${esc(a.vendor)} on this job within 10% of ${money(a.amount)}. Keep it open so the cost isn't lost. It closes once the invoice posts in Sage.</div>`}`;
+    foot=`<button class="btn" data-act="close">${cs.length?'Cancel':'OK, keep it open'}</button>${cs.length?`<button class="btn primary" data-act="do-close" data-id="${a.id}">Close and match</button>`:''}`;}
+  if(d.type==='co'){const c=d.id?st.cos.find(x=>x.id===d.id):null; const v=c||{job:ui.job,status:'Draft',cat:'M',identified:TODAY};const j=J(v.job);
+    h=c?esc(c.no):'New change order';
+    const ro=c&&(c.status==='Approved'||c.status==='Rejected');
+    body=`${c?`<div><span class="pill ${c.status==='Approved'?'good':c.status==='Rejected'?'bad':'warn'}">${c.status}</span> <span class="muted">Job ${j.no} ${esc(j.short)}${c.fromReport?' · started from the field report':''}</span></div>`:''}
+    ${c?'':`<div class="fld"><label for="c-job">Job</label><select id="c-job">${st.jobs.map(x=>`<option value="${x.id}" ${x.id===ui.job?'selected':''}>${x.no} ${esc(x.short)}</option>`).join('')}</select></div>`}
+    <div class="fld"><label for="c-title">Description</label><input id="c-title" value="${esc(v.title||'')}" ${ro?'disabled':''}></div>
+    <div class="row2"><div class="fld"><label for="c-cause">Cause</label><select id="c-cause" ${ro?'disabled':''}><option value="">Pick one</option>${CAUSES.map(x=>`<option ${v.cause===x?'selected':''}>${x}</option>`).join('')}</select></div>
+    <div class="fld"><label for="c-cat">Cost type</label><select id="c-cat" ${ro?'disabled':''}>${CK.map(k=>`<option value="${k}" ${v.cat===k?'selected':''}>${CAT[k]}</option>`).join('')}</select></div></div>
+    <div class="fld"><label for="c-what">What happened (proof for the owner)</label><textarea id="c-what" ${ro?'disabled':''}>${esc(v.what||'')}</textarea></div>
+    <div class="fld"><label>Photo or document</label>${v.photoData?`<img src="${v.photoData}" alt="Attached photo" style="max-width:220px;border-radius:8px">`:v.evidence?'<div class="okmsg">Photo attached from the field</div>':''}${ro?'':`<input type="file" accept="image/*" id="c-photo">`}</div>
+    <div class="row2"><div class="fld"><label for="c-cost">Our cost ($)</label><input id="c-cost" type="number" inputmode="decimal" value="${esc(v.cost||'')}" ${ro?'disabled':''}></div>
+    <div class="fld"><label for="c-price">Price to owner ($)</label><input id="c-price" type="number" inputmode="decimal" value="${esc(v.price||'')}" ${ro?'disabled':''}></div></div>
+    ${v.cost&&v.price?`<div class="muted">Markup ${pct((v.price-v.cost)/v.cost,0)} · profit ${money(v.price-v.cost)} if approved</div>`:''}
+    ${c&&c.status==='Submitted'?`<div class="panel" style="display:grid;gap:10px"><b>Owner approved it?</b><div class="row2"><div class="fld"><label for="c-adate">Approved on</label><input id="c-adate" type="date" value=""></div><div class="fld"><label for="c-aamt">Approved amount ($)</label><input id="c-aamt" type="number" inputmode="decimal" value=""></div></div></div>`:''}
+    ${c&&c.status==='Approved'?`<div class="okmsg">Approved ${fdate(c.approved)} for ${money(c.approvedAmt)}. Added to the contract, and ${money(c.cost)} added to the ${CAT[c.cat].toLowerCase()} budget.</div>`:''}
+    ${d.err?`<div class="err">${d.err}</div>`:''}`;
+    foot=ro?`<button class="btn primary" data-act="close">Close</button>`:`<button class="btn" data-act="close">Cancel</button>${c&&c.status==='Submitted'?`<button class="btn" data-act="co-reject" data-id="${c.id}">Rejected</button><button class="btn primary" data-act="co-approve" data-id="${c.id}">Mark approved</button>`:`<button class="btn" data-act="co-save" data-id="${c?c.id:''}">Save draft</button><button class="btn primary" data-act="co-submit" data-id="${c?c.id:''}">Submit to owner</button>`}`;}
+  if(d.type==='rep'){h='New field report';body=`<div class="fld"><label for="r-job">Job</label><select id="r-job">${st.jobs.map(j=>`<option value="${j.id}">${j.no} ${esc(j.short)}</option>`).join('')}</select></div>
+    <div class="row2"><div class="fld"><label for="r-crew">Crew</label><input id="r-crew" type="number" inputmode="numeric" value="6"></div><div class="fld"><label for="r-hours">Hours</label><input id="r-hours" type="number" inputmode="numeric" value="48"></div></div>
+    <div class="fld"><label for="r-weather">Weather</label><input id="r-weather" value="41°F, wind 8 mph, dry"></div>
+    <div class="fld"><label for="r-notes">What got done</label><textarea id="r-notes">Tear-off and dry-in at area 2, 18 squares.</textarea></div>
+    <label class="check"><input type="checkbox" id="r-extra"> Extra work found (becomes a change order)</label>
+    <div class="fld"><label for="r-extraText">Extra work</label><input id="r-extraText" placeholder="e.g. 3 rotted nailers on the north wall"></div>
+    <label class="check"><input type="checkbox" id="r-issue"> Problem that needs the PM</label>
+    <div class="fld"><label for="r-issueText">Problem</label><input id="r-issueText" placeholder="e.g. inspector wants a new walkway"></div>
+    <div class="fld"><label for="r-photo">Photo</label><input id="r-photo" type="file" accept="image/*"></div>${d.err?`<div class="err">${d.err}</div>`:''}`;
+    foot=`<button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="save-rep">Send report</button>`;}
+  return `<div class="scrim" data-act="close"></div><aside class="drawer" role="dialog" aria-modal="true" aria-label="${esc(h)}"><div class="dh"><h3>${h}</h3><button class="btn small ghost" data-act="close" aria-label="Close">Close</button></div><div class="db">${body}</div><div class="df">${foot}</div></aside>`;
+}
+
+/* ===================== TOUR ===================== */
+const TOUR=[
+  {tab:'today',sel:'[data-tour=kpis]',t:'One question, every job',p:'Are we making money? The whole company on one screen, worst job on top. No report to run, no spreadsheet to rebuild.'},
+  {tab:'today',sel:'[data-tour=hidden]',t:'The cost Sage can\'t see yet',p:'Tap this switch off. That is what Sage alone shows. Back on, it adds work that is finished but not invoiced. Same jobs, very different picture.'},
+  {tab:'job',job:'A',sel:'[data-tour=story]',t:'Plain English first',p:'Before any chart, one sentence says what is going on and why: which cost line, how far over, and what is still unbilled.'},
+  {tab:'job',job:'A',sel:'[data-tour=two-forecasts]',t:'Two honest forecasts',p:'If the rest goes to budget, versus if it goes like the first half. The gap is the money the crew can still win back.'},
+  {tab:'job',job:'A',sel:'[data-tour=evm]',t:'Every number shows its math',p:'Tap CPI, EAC or any tile. It shows the formula with this job\'s real numbers, and where each one came from.'},
+  {tab:'job',job:'A',sel:'[data-tour=whatif]',t:'What if?',p:'Drag % complete. Profit, CPI and the forecast all move together, so you can test an answer before the owner\'s meeting.'},
+  {tab:'reports',sel:'[data-tour=extra]',t:'From the roof to a change order',p:'The foreman flags extra work with a photo. One tap turns it into a change order with the date and proof attached.'},
+  {tab:'unbilled',sel:'[data-tour=double]',t:'Never counted twice',p:'The same invoice is in Sage and still open here. The board catches it, and it won\'t close an item without the matching Sage invoice.'},
+  {tab:'cos',sel:'[data-tour=pipeline]',t:'Change orders you can see',p:'From the field to signed. Pending money never inflates the profit, and anything waiting 30 days is flagged.'},
+  {tab:'billing',sel:'[data-tour=wip]',t:'Billed vs earned',p:'Under-billed means you are financing the job. The pay app builds itself from the schedule of values.'},
+  {tab:'alerts',sel:'[data-tour=owner]',t:'It tells you first',p:'Alerts each morning, and a one-page summary for the owner every Monday. Nobody has to ask "why did this jump?"'}
+];
+
+/* ===================== RENDER ===================== */
+function render(keepScroll){
+  if(typeof document==='undefined') return;
+  const P=portfolio(st,true); const A=alerts(st);
+  document.getElementById('asof').textContent=`${fdateY(TODAY)} · Sage read at 6:00 AM · ${P.rows.length} active jobs`;
+  document.getElementById('tabs').innerHTML=TABS.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${ui.tab===k}" aria-label="${l}" title="${l}" data-act="go" data-tab="${k}">${icon(k)}<span>${l}</span>${k==='alerts'&&A.filter(a=>a.lv==='bad').length?`<span class="cnt">${A.filter(a=>a.lv==='bad').length}</span>`:''}</button>`).join('');
+  const sh=document.querySelector('.shell'); if(sh) sh.classList.toggle('min',ui.navMin);
+  const nb=document.getElementById('navbtn'); if(nb){nb.innerHTML=icon(ui.navMin?'expand':'collapse',18);nb.setAttribute('aria-label',ui.navMin?'Expand menu':'Collapse menu');nb.title=ui.navMin?'Show menu names':'Hide menu names'}
+  const mt=document.querySelector('.minitour'); if(mt) mt.innerHTML=icon('play',20);
+  const v={today:vToday,job:vJob,unbilled:vUnbilled,cos:vCOs,reports:vReports,billing:vBilling,alerts:vAlerts,how:vHow}[ui.tab];
+  const y=window.scrollY;
+  document.getElementById('main').innerHTML=v();
+  document.getElementById('layer').innerHTML=drawerHTML()+(ui.toast?`<div class="toast" role="status">${esc(ui.toast)}</div>`:'')+tourHTML();
+  if(keepScroll) window.scrollTo(0,y);
+  applyTour();
+}
+function tourHTML(){
+  if(ui.tour<0) return ''; const s=TOUR[ui.tour];
+  return `<div class="tourcard" role="dialog" aria-label="Guided tour"><div class="st">Step ${ui.tour+1} of ${TOUR.length}</div><h4>${esc(s.t)}</h4><p>${esc(s.p)}</p><div class="tb"><button class="btn small" data-act="tour-end">End tour</button>${ui.tour>0?'<button class="btn small" data-act="tour-prev">Back</button>':''}<button class="btn small primary" data-act="tour-next">${ui.tour===TOUR.length-1?'Finish':'Next'}</button></div></div>`;
+}
+function applyTour(){
+  document.querySelectorAll('.tour-hl').forEach(e=>e.classList.remove('tour-hl'));
+  if(ui.tour<0) return; const el=document.querySelector(TOUR[ui.tour].sel);
+  if(el){el.classList.add('tour-hl'); el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}
+}
+let toastT;
+function toast(m){ui.toast=m;render(true);clearTimeout(toastT);toastT=setTimeout(()=>{ui.toast=null;const t=document.querySelector('.toast');if(t)t.remove()},3200)}
+function val(id){const e=document.getElementById(id);return e?e.value.trim():''}
+function readFile(id){return new Promise(res=>{const e=document.getElementById(id);if(!e||!e.files||!e.files[0])return res(null);const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(e.files[0])})}
+function nextCoNo(job){const j=J(job);const n=st.cos.filter(c=>c.job===job).length+1;return `${j.no}-CO-${String(n).padStart(2,'0')}`}
+function id(p){st.seq=(st.seq||10)+1;return p+st.seq}
+
+/* ===================== ACTIONS ===================== */
+const H={
+  go(el){ui.tab=el.dataset.tab;ui.drawer=null;render();window.scrollTo(0,0)},
+  'go-job'(el){ui.job=el.dataset.job;ui.tab=el.dataset.tab;render();window.scrollTo(0,0)},
+  'open-job'(el){ui.job=el.dataset.job;ui.tab='job';render();window.scrollTo(0,0)},
+  'pick-job'(el){ui.job=el.dataset.job;render(true)},
+  'pick-pay'(el){ui.payJob=el.dataset.job;render(true)},
+  explain(el){const j=J(ui.job);const c=calcJob(st,j,{inc:ui.inc,p:ui.whatif[j.id]});ui.drawer={type:'explain',e:explain(el.dataset.k,c,el.dataset.x)};render(true)},
+  'explain-job'(el){const j=J(el.dataset.job);const c=calcJob(st,j,{inc:ui.inc});ui.drawer={type:'explain',e:explain(el.dataset.k,c)};render(true)},
+  'explain-port'(){const P=portfolio(st,ui.inc);ui.drawer={type:'explain',e:{t:'Forecast profit, all jobs',plain:'Each job\'s adjusted contract minus its forecast final cost, added up.',f:P.rows.map(r=>`${r.j.no} ${r.j.short.padEnd(24)} ${money(r.profit).padStart(10)}  ${pct(r.profitPct)}`).join('\n')+`\n${'Total'.padEnd(31)} ${money(P.profit).padStart(10)}`,src:'Calc'}};render(true)},
+  close(){ui.drawer=null;render(true)},
+  reset(){if(ui.drawer&&ui.drawer.type==='reset'){} st=fresh();ui.whatif={};ui.inc=true;save();toast('Demo reset to the starting numbers')},
+  'tour-start'(){ui.tour=0;goTour()},
+  'tour-next'(){if(ui.tour>=TOUR.length-1){ui.tour=-1;render(true)}else{ui.tour++;goTour()}},
+  'tour-prev'(){ui.tour=Math.max(0,ui.tour-1);goTour()},
+  'tour-end'(){ui.tour=-1;render(true)},
+  'save-progress'(){const j=J(ui.job);const p=ui.whatif[j.id];if(p==null)return;j.progress=p;j.progressDate=TODAY;delete ui.whatif[j.id];save();toast(`Saved: ${j.no} is ${pct(p,0)} complete as of today`)},
+  'new-acc'(){ui.drawer={type:'acc'};render(true)},
+  'save-acc'(el){const v={job:val('f-job'),vendor:val('f-vendor'),what:val('f-what'),cat:val('f-cat'),amount:+val('f-amt'),done:val('f-done')};
+    if(!v.vendor||!v.amount||v.amount<=0||!v.done){ui.drawer={type:'acc',v,err:'<b>Missing:</b> vendor, amount and the date the work finished are needed.'};return render(true)}
+    if(d2n(v.done)>TN){ui.drawer={type:'acc',v,err:'<b>Date is in the future.</b> Unbilled work is work already done.'};return render(true)}
+    const first=s=>s.toLowerCase().split(/\s+/)[0];
+    const dup=st.accruals.find(a=>a.job===v.job&&a.status!=='Closed'&&first(a.vendor)===first(v.vendor)&&Math.abs(a.amount-v.amount)<=v.amount*.1&&Math.abs(d2n(a.done)-d2n(v.done))<=14);
+    if(dup&&!el.dataset.force){ui.drawer={type:'acc',v,dup:true,err:`<b>Looks like a duplicate.</b> ${esc(dup.vendor)} already has ${money(dup.amount)} open on this job (finished ${fdate(dup.done)}).`};return render(true)}
+    st.accruals.push({id:id('a'),...v,what:v.what||'Work done',status:'Open'});ui.drawer=null;save();
+    const c=calcJob(st,J(v.job),{inc:true});toast(`Added ${money(v.amount)}. ${J(v.job).short} forecast profit is now ${money(c.profit)}.`)},
+  'inv-acc'(el){const a=st.accruals.find(x=>x.id===el.dataset.id);a.status='Invoiced';save();toast(`${a.vendor}: invoice received, waiting to post in Sage`)},
+  'close-acc'(el){ui.drawer={type:'close',id:el.dataset.id};render(true)},
+  'do-close'(el){const a=st.accruals.find(x=>x.id===el.dataset.id);const pick=document.querySelector('input[name=cand]:checked');if(!pick)return;const inv=st.invoices.find(v=>v.no===pick.value&&v.job===a.job);
+    a.status='Closed';a.matched=inv.no;inv.matched=a.id;ui.drawer=null;save();toast(`Closed. ${money(a.amount)} is now counted once, from Sage invoice #${inv.no}.`)},
+  'new-co'(){ui.drawer={type:'co'};render(true)},
+  'open-co'(el){ui.drawer={type:'co',id:el.dataset.id};render(true)},
+  async 'co-save'(el){await saveCO(el.dataset.id,false)},
+  async 'co-submit'(el){await saveCO(el.dataset.id,true)},
+  'co-approve'(el){const c=st.cos.find(x=>x.id===el.dataset.id);const dt=val('c-adate'),amt=+val('c-aamt');
+    if(!dt||!amt){ui.drawer={type:'co',id:c.id,err:'<b>Can\'t approve yet.</b> Enter the date the owner approved it and the approved amount. That is what goes into the contract.'};return render(true)}
+    const j=J(c.job);const before=calcJob(st,j,{inc:true});c.status='Approved';c.approved=dt;c.approvedAmt=amt;ui.drawer=null;save();const after=calcJob(st,j,{inc:true});
+    toast(`${c.no} approved. Contract ${money(before.adj)} → ${money(after.adj)}, profit ${money(before.profit)} → ${money(after.profit)}.`)},
+  'co-reject'(el){const c=st.cos.find(x=>x.id===el.dataset.id);c.status='Rejected';c.rejected=TODAY;ui.drawer=null;save();toast(`${c.no} marked rejected. Nothing added to the contract.`)},
+  'rep-to-co'(el){const r=st.reports.find(x=>x.id===el.dataset.id);const c={id:id('co'),job:r.job,no:nextCoNo(r.job),title:r.extraText.split('.')[0],cause:'Unforeseen site condition',what:`${r.extraText} Reported by ${r.foreman} on ${fdate(r.date)}. ${r.notes}`,evidence:true,photoData:r.photoData||photo(r.photo),cat:'M',status:'Field reported',identified:r.date,fromReport:r.id};
+    st.cos.push(c);r.coId=c.id;save();ui.drawer={type:'co',id:c.id};render(true);toast(`${c.no} started with the photo, date and notes. Add the price and submit.`)},
+  'new-rep'(){ui.drawer={type:'rep'};render(true)},
+  async 'save-rep'(){const r={id:id('r'),job:val('r-job'),date:TODAY,foreman:J(val('r-job')).foreman,crew:+val('r-crew')||0,hours:+val('r-hours')||0,weather:val('r-weather'),notes:val('r-notes'),
+      extra:document.getElementById('r-extra').checked,extraText:val('r-extraText'),issue:document.getElementById('r-issue').checked,issueText:val('r-issueText'),photo:'user',photoData:await readFile('r-photo')};
+    if(r.extra&&!r.extraText){ui.drawer={type:'rep',err:'<b>Describe the extra work</b> so it can become a change order.'};return render(true)}
+    st.reports.unshift(r);let msg='Report sent.';
+    if(r.issue&&r.issueText){st.issues.unshift({id:id('i'),job:r.job,what:r.issueText,who:'You',next:'Call the foreman',due:n2d(TN+2),status:'Open'});msg+=' Problem added to open issues.'}
+    if(r.extra){const c={id:id('co'),job:r.job,no:nextCoNo(r.job),title:r.extraText,cause:'Unforeseen site condition',what:`${r.extraText} Reported by ${r.foreman} on ${fdate(r.date)}.`,evidence:!!r.photoData,photoData:r.photoData,cat:'M',status:'Field reported',identified:TODAY,fromReport:r.id};st.cos.push(c);r.coId=c.id;msg+=` ${c.no} started from it.`}
+    ui.drawer=null;save();toast(msg)},
+  remind(el){toast(`Reminder sent to ${J(el.dataset.job).foreman}`)},
+  'done-issue'(el){st.issues.find(i=>i.id===el.dataset.id).status='Done';save();render(true)},
+  'doc-done'(el){st.docs.find(d=>d.id===el.dataset.id).done=true;save();render(true)},
+  sov(el){const j=J(ui.payJob);const i=+el.dataset.i;j.sov[i][2]=clamp(Math.round((j.sov[i][2]+(+el.dataset.d))*100)/100,0,1);save();render(true)},
+  owner(){ui.drawer={type:'owner'};render(true)},
+  'nav-toggle'(){ui.navMin=!ui.navMin;try{localStorage.setItem('margin-board-nav',ui.navMin?'min':'full')}catch(e){}render(true)}
+};
+async function saveCO(cid, submit){
+  const c=cid?st.cos.find(x=>x.id===cid):null;
+  const v={title:val('c-title'),cause:val('c-cause'),cat:val('c-cat'),what:val('c-what'),cost:+val('c-cost')||0,price:+val('c-price')||0};
+  const ph=await readFile('c-photo');
+  const job=c?c.job:val('c-job');
+  const cur=c||{};
+  const merged={...cur,...v,evidence:cur.evidence||!!ph,photoData:ph||cur.photoData};
+  if(!merged.title){ui.drawer={type:'co',id:cid,err:'<b>Add a description.</b>'};return render(true)}
+  if(submit){const miss=[];if(!merged.cause)miss.push('cause');if(!merged.what)miss.push('what happened');if(!merged.evidence)miss.push('a photo or document');if(!merged.price)miss.push('price to owner');if(!merged.cost)miss.push('our cost');
+    if(miss.length){if(c)Object.assign(c,merged);ui.drawer={type:'co',id:cid,err:`<b>Not ready to send.</b> Missing: ${miss.join(', ')}. Owners reject change orders without a cause and proof.`};save();return render(true)}}
+  let co=c; if(!co){co={id:id('co'),job,no:nextCoNo(job),identified:TODAY,status:'Draft'};st.cos.push(co)}
+  Object.assign(co,merged);
+  if(submit){co.status='Submitted';co.submitted=TODAY}else if(co.status==='Field reported'&&co.price){co.status='Draft'}
+  ui.drawer=null;save();toast(submit?`${co.no} submitted to the owner for ${money(co.price)}`:`${co.no} saved`);
+}
+function goTour(){const s=TOUR[ui.tour];ui.tab=s.tab;if(s.job)ui.job=s.job;ui.drawer=null;render()}
+
+/* ===================== BOOT ===================== */
+if(typeof document!=='undefined'){
+  st=load(); ui.navMin=navPref();
+  document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(a==='inc'||a==='whatif')return;if(H[a]){e.preventDefault();H[a](el,e)}});
+  document.addEventListener('change',e=>{const el=e.target;if(el.dataset.act==='inc'){ui.inc=el.checked;render(true)}});
+  document.addEventListener('input',e=>{const el=e.target;if(el.dataset.act==='whatif'){const j=J(ui.job);ui.whatif[j.id]=(+el.value)/100;
+    document.getElementById('wv').textContent=el.value+'%';document.getElementById('job-body').innerHTML=jobBody(j);document.getElementById('job-head').innerHTML=jobHead(j);
+    const b=document.querySelector('[data-act=save-progress]');if(b)b.disabled=false}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.drawer){ui.drawer=null;render(true)}});
+  render();
+}
+</script>
+</body>
+</html>
