@@ -361,6 +361,14 @@ function baseData(){
       {id:'b1',job:'B',vendor:'Capitol Sheet Metal',what:'Edge metal and gravel stop',cat:'S',amount:14500,done:'2026-10-22',status:'Open'},
       {id:'c1',job:'C',vendor:'Hatch & Ladder Supply',what:'2 roof hatches set',cat:'S',amount:6400,done:'2026-11-27',status:'Open'}
     ],
+    subs:[ // subcontracts: contract + COs from Sage, billed from Sage AP, % complete from the PM
+      {id:'s1',job:'A',vendor:'Sunrise Sheet Metal',scope:'Coping, edge metal and flashing',contract:74000,cos:[],billed:16500,ret:.10,pct:.30,pctDate:'2026-11-30'},
+      {id:'s2',job:'A',vendor:'Bolt Lightning Protection',scope:'Lightning protection system',contract:50000,cos:[{what:'Extra air terminals at new RTUs',amt:6800,status:'Pending',date:'2026-11-18'}],billed:31500,ret:.10,pct:.55,pctDate:'2026-11-30'},
+      {id:'s3',job:'B',vendor:'Capitol Sheet Metal',scope:'Edge metal and gravel stop',contract:41000,cos:[{what:'Longer gravel stop at north wall',amt:3000,status:'Approved',date:'2026-10-20'}],billed:18000,ret:.10,pct:.75,pctDate:'2026-12-01'},
+      {id:'s4',job:'B',vendor:'Metro Hoisting',scope:'Crane and material hoisting',contract:11000,cos:[],billed:6000,ret:0,pct:.55,pctDate:'2026-12-01'},
+      {id:'s5',job:'C',vendor:'Hatch & Ladder Supply',scope:'Roof hatches and ladders',contract:22000,cos:[],billed:8000,ret:.10,pct:.65,pctDate:'2026-11-30'},
+      {id:'s6',job:'C',vendor:'Keystone Welding',scope:'Guardrail at roof hatches',contract:40000,cos:[],billed:10000,ret:.10,pct:.20,pctDate:'2026-11-30'}
+    ],
     invoices:[ // recent Sage AP invoices, already inside the Sage cost numbers
       {job:'A',vendor:'Sunrise Sheet Metal',no:'INV-55821',amount:16500,date:'2026-10-28',cat:'S',matched:'a5'},
       {job:'A',vendor:'Bolt Lightning Protection Inc.',no:'2291',amount:31500,date:'2026-11-30',cat:'S',matched:null},
@@ -482,6 +490,8 @@ function calcJob(st, j, opt={}){
   cos.filter(c=>c.status==='Submitted' && age(c.submitted)>=30).forEach(c=>health.push({lv:'warn',key:'agedco',text:`${c.no} waiting ${age(c.submitted)} days for approval (${money(c.price)})`,tab:'cos'}));
   cos.filter(c=>(c.status==='Submitted'||c.status==='Draft') && (!c.cause||!c.what||!c.evidence)).forEach(c=>health.push({lv:'warn',key:'noev',text:`${c.no} has no cause or proof attached`,tab:'cos'}));
   CK.forEach(k=>{ if(budget[k]>0 && actual[k]/budget[k]>=.8 && fc[k]>budget[k]+1) health.push({lv:'warn',key:'burn'+k,text:`${CAT[k]}: ${pct(actual[k]/budget[k],0)} of budget used, forecast ${money(fc[k]-budget[k])} over`,tab:'job'}); });
+  calcSubs(st,j).rows.forEach(r=>{ if(r.ou>r.revised*.03) health.push({lv:'warn',key:'subover',text:`${r.x.vendor} billed ${money(r.ou)} ahead of the work (${pct(r.x.billed/r.revised,0)} billed, ${pct(r.x.pct,0)} done)`,tab:'job'});
+    if(r.pend>0) health.push({lv:'warn',key:'subco',text:`${r.x.vendor} asks ${money(r.pend)} more (sub change order not approved, no owner CO yet)`,tab:'job'}); });
   // billing
   const earnedRev = p*adj, overUnder = j.prevBilled - earnedRev;
   return {j,p,inc,budget,BAC,coRev,coCost,adj,actual,accBy,confirmed,pending,estimated,ctd,fc,EAC,profit,profitPct,ratio,sig,
@@ -489,6 +499,15 @@ function calcJob(st, j, opt={}){
     burn,lastD,prevAvg,spike,pace,budgetWeeks,workWeeks,risk,health,earnedRev,overUnder,openAcc};
 }
 
+function calcSubs(st, j){
+  const rows=(st.subs||[]).filter(x=>x.job===j.id).map(x=>{
+    const apr=sum(x.cos.filter(c=>c.status==='Approved').map(c=>c.amt)), pend=sum(x.cos.filter(c=>c.status==='Pending').map(c=>c.amt));
+    const revised=x.contract+apr, earned=x.pct*revised, ou=x.billed-earned, retHeld=x.billed*x.ret;
+    return {x,apr,pend,revised,earned,ou,retHeld,left:revised-x.billed};
+  });
+  const t=k=>sum(rows.map(r=>r[k]));
+  return {rows,revised:t('revised'),earned:t('earned'),billed:sum(rows.map(r=>r.x.billed)),ou:t('ou'),retHeld:t('retHeld'),left:t('left'),pend:t('pend'),apr:t('apr')};
+}
 function candidates(st,a){
   const first = s=>s.toLowerCase().split(/\s+/)[0];
   return st.invoices.filter(v=>v.job===a.job && !v.matched && first(v.vendor)===first(a.vendor) && Math.abs(v.amount-a.amount)<=a.amount*.10);
@@ -532,6 +551,8 @@ function alerts(st){
       else if(h.key==='aged') out.push({lv:'warn',job:j.id,title:`Old unbilled work on ${tag}`,text:h.text+'. Ask the vendor for the invoice.',tab:'unbilled'});
       else if(h.key==='stale') out.push({lv:'warn',job:j.id,title:`% complete is stale on ${tag}`,text:h.text+'. Every forecast on this job depends on it.',tab:'job'});
       else if(h.key==='agedco') out.push({lv:'warn',job:j.id,title:`Change order waiting on ${tag}`,text:h.text,tab:'cos'});
+      else if(h.key==='subover') out.push({lv:'warn',job:j.id,title:`Sub billed ahead of the work on ${tag}`,text:h.text+'. Hold the next payment until the work catches up.',tab:'job'});
+      else if(h.key==='subco') out.push({lv:'warn',job:j.id,title:`Sub change order request on ${tag}`,text:h.text+'. Price it to the owner before you approve it.',tab:'job'});
       else if(h.key.startsWith('burn')) out.push({lv:'warn',job:j.id,title:`Budget line 80% used on ${tag}`,text:h.text,tab:'job'}); });
   });
   st.docs.filter(d=>!d.done && d2n(d.due)<TN).forEach(d=>{const j=st.jobs.find(x=>x.id===d.job);out.push({lv:'bad',job:d.job,title:`Overdue: ${d.type.toLowerCase()} on ${j.no} ${j.short}`,text:d.title+`, due ${fdate(d.due)}.`,tab:'billing'})});
@@ -540,7 +561,7 @@ function alerts(st){
 }
 
 /* ===================== STATE ===================== */
-const KEY='margin-board-demo-v1';
+const KEY='margin-board-demo-v2';
 let st, ui = {tab:'today', job:'A', inc:true, whatif:{}, drawer:null, tour:-1, payJob:'A', toast:null, navMin:false};
 function navPref(){try{const v=localStorage.getItem('margin-board-nav');if(v!==null)return v==='min'}catch(e){} return typeof innerWidth!=='undefined' && innerWidth<1280}
 function fresh(){const s=baseData(); s.snaps=makeSnaps(s); s.seq=10; return s}
@@ -595,6 +616,8 @@ function explain(key, c, extra){
     case 'burn': return {t:'Burn rate and runway',plain:'How fast money is going out, and whether the budget lasts as long as the work.',f:`Burn rate = average weekly increase in AC, last 4 weeks\n          = ${f(c.burn)} per week\nBudget left = BAC ${f(c.BAC)} − AC ${f(c.AC)} = ${f(c.BAC-c.AC)}\nWeeks of budget left = ${f(c.BAC-c.AC)} ÷ ${f(c.burn)} = ${num(c.budgetWeeks,1)}\nWeeks of work left   = ${pct(1-c.p,0)} left ÷ ${pct(c.pace,1)} per week = ${num(c.workWeeks,1)}`,src:'Calc'};
     case 'mat': return {t:'Material recognized vs stock on site',plain:'Material counts as cost when it is installed. Invoiced material that is not on the roof yet is stock.',f:`Material invoiced          ${f(c.actual.M)}\nInstalled = PO ${f(j.committed.M)} × ${pct(c.p,0)} = ${f(c.matRec)}\nStock on site              ${f(c.matStored)}`,src:'Sage + Calc'};
     case 'ou': return {t:'Over / under billing',plain:'Billed so far versus the value of the work done. Under-billed means you are paying for the job before the owner pays you.',f:`Billed to date            ${f(j.prevBilled)}\n− Earned (${pct(c.p,0)} × ${f(c.adj)}) ${f(c.earnedRev)}\n= ${c.overUnder>=0?'Over-billed ':'Under-billed'}            ${f(Math.abs(c.overUnder))}`,src:'Sage + Calc'};
+    case 'sub': { const S=calcSubs(st,j), r=S.rows.find(z=>z.x.id===extra); const x=r.x; return {t:`${x.vendor} — subcontract`,plain:'For work you sub out, progress is judged per subcontract: what the sub has billed against what they have actually put in place.',
+      f:`Contract                 ${f(x.contract)}\n+ Approved sub COs       ${f(r.apr)}\n= Revised contract        ${f(r.revised)}\n\nEarned = ${pct(x.pct,0)} done × ${f(r.revised)} = ${f(r.earned)}\nBilled to date (Sage)    ${f(x.billed)}\n${r.ou>=0?'Billed ahead of work':'Work ahead of billing'}     ${f(Math.abs(r.ou))}\n\nRetainage held ${pct(x.ret,0)} = ${f(r.retHeld)}\nLeft to pay = ${f(r.revised)} − ${f(x.billed)} = ${f(r.left)}\nPending sub COs (not in cost): ${f(r.pend)}\n% complete set by the PM on ${fdate(x.pctDate)}`,src:'Sage + PM'};}
     case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:k==='L'||k==='E'?'Spent so far, plus the rest of the budget for the work that is left.':'The largest of budget, committed PO or subcontract, and what has been spent. Bought up front, so it does not move with % complete.',
       f:k==='L'||k==='E'?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`:`max(budget ${f(c.budget[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}) = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}`,src:'Sage + Calc'};}
   }
@@ -718,6 +741,7 @@ function jobBody(j){
       <td class="n"><button class="cellbtn" data-act="explain" data-k="cat" data-x="${k}">${money(c.fc[k])}</button></td><td class="n ${v>0?'up':'down'}">${v>0?'+':''}${money(v)}</td></tr>`}).join('')}
     <tr class="tot"><td>Total</td><td class="n">${money(c.BAC)}</td><td class="n">${money(sum(CK.map(k=>j.committed[k])))}</td><td class="n">${money(c.ctd)}</td><td>${pct(c.ctd/c.BAC,0)}</td><td class="n">${money(c.EAC)}</td><td class="n ${c.EAC>c.BAC?'up':'down'}">${c.EAC>c.BAC?'+':''}${money(c.EAC-c.BAC)}</td></tr></tbody></table></div>
   <p class="notes">Used turns red at 80% of a budget line when the forecast is over. Approved change orders add to the budget line they belong to.</p></div>
+  ${subsSection(j)}
 
   <div class="section"><h3>Earned value ${srcChip('Calc')}</h3>
   <div class="grid g4" data-tour="evm">
@@ -747,6 +771,20 @@ function jobBody(j){
   <div class="section"><h3>Data health</h3>${c.health.length?`<div class="list">${c.health.map(h=>`<div class="item"><div><span class="pill ${h.lv==='info'?'info':h.lv}">${h.lv==='bad'?'Fix':h.lv==='warn'?'Check':'Note'}</span> <span style="margin-left:6px">${esc(h.text)}</span></div><div class="acts"><button class="btn small" data-act="go" data-tab="${h.tab}">Open</button></div></div>`).join('')}</div>`:'<div class="okmsg">All inputs are current and nothing is counted twice.</div>'}</div>`;
 }
 
+function subsSection(j){
+  const S=calcSubs(st,j);
+  if(!S.rows.length) return `<div class="section"><h3>Subcontracts ${srcChip('Sage + PM')}</h3><div class="panel muted">No subcontracts in Sage yet for this job. Subcontractor budget: ${money(j.budget.S)}.</div></div>`;
+  return `<div class="section" data-tour="subs"><h3>Subcontracts ${srcChip('Sage + PM')}</h3>
+  <div class="tablebox"><table>
+    <thead><tr><th>Subcontractor</th><th class="n">Contract</th><th class="n">Billed</th><th>% done</th><th class="n">Earned</th><th class="n">Ahead / (behind)</th><th class="n">Retainage</th><th class="n">Left to pay</th></tr></thead>
+    <tbody>${S.rows.map(r=>{const x=r.x;return `<tr><td><b>${esc(x.vendor)}</b><div class="muted" style="font-size:13px">${esc(x.scope)}${r.pend?` · <span style="color:var(--warn);font-weight:600">asks +${money(r.pend)}</span>`:''}</div></td>
+      <td class="n">${money(r.revised)}${r.apr?`<div class="muted" style="font-size:12px">incl. CO ${money(r.apr)}</div>`:''}</td><td class="n">${money(x.billed)}</td>
+      <td><span style="display:inline-flex;align-items:center;gap:4px"><button class="btn small" style="min-width:36px;padding:4px" data-act="sub-pct" data-id="${x.id}" data-d="-0.05" aria-label="Less">−</button><span class="num" style="min-width:3.6ch;text-align:center">${pct(x.pct,0)}</span><button class="btn small" style="min-width:36px;padding:4px" data-act="sub-pct" data-id="${x.id}" data-d="0.05" aria-label="More">+</button></span></td>
+      <td class="n">${money(r.earned)}</td><td class="n ${r.ou>r.revised*.03?'up':''}"><button class="cellbtn" data-act="explain" data-k="sub" data-x="${x.id}">${r.ou>=0?money(r.ou):'('+money(-r.ou)+')'}</button></td>
+      <td class="n">${money(r.retHeld)}</td><td class="n">${money(r.left)}</td></tr>`}).join('')}
+    <tr class="tot"><td>Total</td><td class="n">${money(S.revised)}</td><td class="n">${money(S.billed)}</td><td>${pct(S.earned/S.revised,0)}</td><td class="n">${money(S.earned)}</td><td class="n">${S.ou>=0?money(S.ou):'('+money(-S.ou)+')'}</td><td class="n">${money(S.retHeld)}</td><td class="n">${money(S.left)}</td></tr></tbody></table></div>
+  <p class="notes">Billed ahead means you have paid for work that isn't in place yet. Hold the next payment until it catches up. Behind usually means an invoice is on its way (see Unbilled work). Sub change order requests stay out of cost until approved, and should go to the owner first.</p></div>`;
+}
 function scurve(c){
   const j=c.j, W=640, H=250, l=56, r=12, t=14, b=34;
   const start=d2n(j.start), end=d2n(j.start)+j.weeks*7;
@@ -1041,6 +1079,7 @@ const H={
   'doc-done'(el){st.docs.find(d=>d.id===el.dataset.id).done=true;save();render(true)},
   sov(el){const j=J(ui.payJob);const i=+el.dataset.i;j.sov[i][2]=clamp(Math.round((j.sov[i][2]+(+el.dataset.d))*100)/100,0,1);save();render(true)},
   owner(){ui.drawer={type:'owner'};render(true)},
+  'sub-pct'(el){const x=st.subs.find(z=>z.id===el.dataset.id);x.pct=clamp(Math.round((x.pct+(+el.dataset.d))*100)/100,0,1);x.pctDate=TODAY;save();render(true)},
   'nav-toggle'(){ui.navMin=!ui.navMin;try{localStorage.setItem('margin-board-nav',ui.navMin?'min':'full')}catch(e){}render(true)}
 };
 async function saveCO(cid, submit){
