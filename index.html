@@ -600,6 +600,13 @@ function story(c, long=false){
 }
 
 /* ===================== EXPLAIN (tap any number) ===================== */
+// Material and subs: the forecast is the biggest of three numbers. One per row so it never wraps on a tablet.
+const poLabel = k=>k==='S'?'Subcontracts':'POs issued';
+function bigOf(k,c,lead){
+  const rows=[['Budget',c.budget[k]],[poLabel(k),c.j.committed[k]],['Spent',c.actual[k]]];
+  const top=rows.reduce((a,r,i)=>r[1]>rows[a][1]?i:a,0), pad=' '.repeat(lead.length);
+  return rows.map((r,i)=>`${i?pad:lead}${r[0].padEnd(13)}${money(r[1]).padStart(10)}${i===top?'  ← biggest':''}`).join('\n');
+}
 function explain(key, c, extra){
   const j=c.j, b=c.budget, L=[];
   const f=money;
@@ -607,7 +614,7 @@ function explain(key, c, extra){
     case 'ctd': return {t:'Cost to date',plain:'Everything this job has cost so far, including work that is finished but not billed to us yet.',
       f:`Posted in Sage (confirmed)      ${f(c.confirmed)}\n+ Invoices waiting for approval  ${f(c.pending)}\n+ Unbilled work (Open, Invoiced) ${f(c.estimated)}\n= Cost to date                  ${f(c.ctd)}\n\nClosed unbilled items are left out: Sage already has them,\nso counting them again would double the cost.`,src:'Sage + PM'};
     case 'eac': return {t:'Forecast final cost',plain:'What the whole job will cost when it is done. Each cost type is forecast the way it behaves in the field.',
-      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}   ${BURN(k)?`spent ${f(c.actual[k])} + budget ${f(b[k])} × ${pct(1-c.p,0)} left`:`largest of budget ${f(b[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}`}`).join('\n')+`\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor, equipment and other costs (dumpsters, rentals, temp\nfacilities) burn as the work goes. Material and subs are mostly\nbought up front, so the PO or subcontract sets the floor.`,src:'Calc'};
+      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}\n${BURN(k)?`  = Spent ${f(c.actual[k])} + Budget ${f(b[k])} × ${pct(1-c.p,0)} left`:bigOf(k,c,'  = biggest of: ')}`).join('\n\n')+`\n\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor, equipment and other costs (dumpsters, rentals,\ntemp facilities) burn as the work goes. Material and\nsubs are mostly bought up front, so the PO or\nsubcontract sets the floor.`,src:'Calc'};
     case 'adj': return {t:'Contract with approved change orders',plain:'The original contract plus every change order the owner has signed. Pending change orders are not counted until approved.',
       f:`Original contract   ${f(j.contract)}\n+ Approved COs      ${f(c.coRev)}\n= Adjusted contract ${f(c.adj)}\n\nPending (not counted): ${f(c.pendCO)} in ${c.pendCOs.length} CO${c.pendCOs.length===1?'':'s'}`,src:'Sage + PM'};
     case 'profit': return {t:'Forecast profit',plain:'Adjusted contract minus forecast final cost. The light compares it with the margin you bid.',
@@ -629,8 +636,8 @@ function explain(key, c, extra){
     case 'ou': return {t:'Over / under billing',plain:'Billed so far versus the value of the work done. Under-billed means you are paying for the job before the owner pays you.',f:`Billed to date            ${f(j.prevBilled)}\n− Earned (${pct(c.p,0)} × ${f(c.adj)}) ${f(c.earnedRev)}\n= ${c.overUnder>=0?'Over-billed ':'Under-billed'}            ${f(Math.abs(c.overUnder))}`,src:'Sage + Calc'};
     case 'sub': { const S=calcSubs(st,j), r=S.rows.find(z=>z.x.id===extra); const x=r.x; return {t:`${x.vendor} — subcontract`,plain:'For work you sub out, progress is judged per subcontract: what the sub has billed against what they have actually put in place.',
       f:`Contract                 ${f(x.contract)}\n+ Approved sub COs       ${f(r.apr)}\n= Revised contract        ${f(r.revised)}\n\nEarned = ${pct(x.pct,0)} done × ${f(r.revised)} = ${f(r.earned)}\nBilled to date (Sage)    ${f(x.billed)}\n${r.ou>=0?'Billed ahead of work':'Work ahead of billing'}     ${f(Math.abs(r.ou))}\n\nRetainage held ${pct(x.ret,0)} = ${f(r.retHeld)}\nLeft to pay = ${f(r.revised)} − ${f(x.billed)} = ${f(r.left)}\nPending sub COs (not in cost): ${f(r.pend)}\n% complete set by the PM on ${fdate(x.pctDate)}`,src:'Sage + PM'};}
-    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:BURN(k)?'Spent so far, plus the rest of the budget for the work that is left.':'The largest of budget, committed PO or subcontract, and what has been spent. Bought up front, so it does not move with % complete.',
-      f:BURN(k)?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`:`max(budget ${f(c.budget[k])}, committed ${f(j.committed[k])}, spent ${f(c.actual[k])}) = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`,src:'Sage + Calc'};}
+    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:BURN(k)?'Spent so far, plus the rest of the budget for the work that is left.':`The biggest of three numbers: the budget, the ${k==='S'?'subcontracts signed':'POs issued'}, and what has been spent. Bought up front, so it does not move with % complete.`,
+      f:BURN(k)?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`:`${bigOf(k,c,'Biggest of: ')}\n= Forecast ${f(c.fc[k])}\n\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`,src:'Sage + Calc'};}
   }
 }
 
