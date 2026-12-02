@@ -325,33 +325,37 @@ function baseData(){
   return {
     jobs:[
       {id:'A',no:'24-118',name:'Northgate Elementary School — Roof Replacement',short:'Northgate Elementary',client:'Northgate County Public Schools',scope:'Tear-off and TPO, 520 squares',certified:true,
-       contract:1180000,target:.15,start:'2026-09-07',weeks:22,progress:.52,progressDate:'2026-11-30',pm:'You',foreman:'R. Alvarez',
+       contract:1180000,start:'2026-09-07',weeks:22,progress:.52,progressDate:'2026-11-30',pm:'You',foreman:'R. Alvarez',
        budget:{L:380000,E:62000,M:410000,S:118000,O:22000},
        committed:{L:0,E:58000,M:468000,S:124000,O:15000},
+       oneTime:{what:'Permits and fees',budget:5000,spent:4800},
        sage:{L:236000,E:28600,M:271000,S:48000,O:12000},
        pendingAP:{L:0,E:2400,M:15000,S:0,O:0},
        prevBilled:568900,acExp:.95,spike:40000,
        sov:[['Mobilization & safety',48000,1],['Tear-off & disposal',186000,.8],['Insulation & cover board',312000,.55],['TPO membrane',398000,.35],['Sheet metal & flashing',162000,.25],['Lightning protection',74000,.9]]},
       {id:'B',no:'24-131',name:'Riverside Branch Library — Membrane Overlay',short:'Riverside Library',client:'City of Riverside Library Services',scope:'Recover over existing BUR, 180 squares',certified:false,
-       contract:486000,target:.15,start:'2026-09-24',weeks:16,progress:.71,progressDate:'2026-12-01',pm:'You',foreman:'D. Mitchell',
+       contract:486000,start:'2026-09-24',weeks:16,progress:.71,progressDate:'2026-12-01',pm:'You',foreman:'D. Mitchell',
        budget:{L:142000,E:18000,M:186000,S:52000,O:9000},
        committed:{L:0,E:15000,M:194000,S:55000,O:7000},
+       oneTime:{what:'Permits and fees',budget:2500,spent:2500},
        sage:{L:124000,E:12500,M:181000,S:24000,O:6800},
        pendingAP:{L:0,E:0,M:0,S:0,O:0},
        prevBilled:372000,acExp:1,spike:0,
        sov:[['Mobilization',22000,1],['Surface prep & fasteners',96000,.85],['Recover board',142000,.75],['Modified bitumen cap sheet',168000,.6],['Edge metal & flashing',58000,.45]]},
       {id:'C',no:'25-007',name:'1400 Commerce Center — Sheet Metal Coping & Flashing',short:'1400 Commerce Center',client:'Harbor Point Properties LLC',scope:'Parapet coping, 1,240 LF',certified:false,
-       contract:342000,target:.15,start:'2026-10-25',weeks:14,progress:.38,progressDate:'2026-11-30',pm:'You',foreman:'K. Owens',
+       contract:342000,start:'2026-10-25',weeks:14,progress:.38,progressDate:'2026-11-30',pm:'You',foreman:'K. Owens',
        budget:{L:96000,E:8000,M:102000,S:64000,O:6000},
        committed:{L:0,E:6000,M:98000,S:62000,O:4000},
+       oneTime:{what:'Permits and fees',budget:1500,spent:1500},
        sage:{L:33000,E:2600,M:52000,S:18000,O:1900},
        pendingAP:{L:0,E:0,M:0,S:0,O:0},
        prevBilled:121000,acExp:1,spike:0,
        sov:[['Mobilization',12000,1],['Coping fabrication',118000,.5],['Coping install',124000,.2],['Counterflashing',64000,.25],['Roof hatches',24000,.4]]},
       {id:'D',no:'25-019',name:'Lakeview Distribution Center — Re-roof, Phase 1',short:'Lakeview Distribution',client:'Lakeview Logistics Partners',scope:'Tear-off and PVC, 1,450 squares',certified:false,
-       contract:1640000,target:.14,start:'2026-10-27',weeks:30,progress:.06,progressDate:'2026-11-24',pm:'You',foreman:'T. Brooks',
+       contract:1640000,start:'2026-10-27',weeks:30,progress:.06,progressDate:'2026-11-24',pm:'You',foreman:'T. Brooks',
        budget:{L:520000,E:96000,M:610000,S:145000,O:34000},
        committed:{L:0,E:88000,M:640000,S:0,O:22000},
+       oneTime:{what:'Permits and fees',budget:8000,spent:3500},
        sage:{L:29000,E:7800,M:118000,S:0,O:4100},
        pendingAP:{L:0,E:0,M:0,S:0,O:0},
        prevBilled:142000,acExp:1,spike:0,
@@ -419,8 +423,9 @@ function baseData(){
 const sum = a => a.reduce((x,y)=>x+(+y||0),0);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
 const zero = ()=>({L:0,E:0,M:0,S:0,O:0});
-// labor, equipment and other burn with the work; material and subs are bought up front (PO / subcontract)
-const BURN = k=>k==='L'||k==='E'||k==='O';
+// labor and equipment burn with the work; material and subs are bought up front (PO / subcontract).
+// Other is split: one-time costs (permits, fees) are paid up front, ongoing ones (dumpsters, rentals) burn with the work.
+const BURN = k=>k==='L'||k==='E';
 // a change order's cost, split by cost type (older single-type COs still read)
 function coSplit(c){const o=zero(); if(c.costs) CK.forEach(k=>o[k]=+c.costs[k]||0); else o[c.cat||'M']=+c.cost||0; return o}
 const coSumText = (cost,price,done)=>cost&&price?`Markup ${pct((price-cost)/cost,0)} · margin ${pct((price-cost)/price,0)} · profit ${money(price-cost)}${done?'':' if approved'}`:'Split the cost by type. When the owner approves, each part goes into its own budget line.';
@@ -457,11 +462,15 @@ function calcJob(st, j, opt={}){
   const confirmed = sum(CK.map(k=>j.sage[k])), pending = sum(CK.map(k=>j.pendingAP[k])), estimated = sum(CK.map(k=>accBy[k]));
   const ctd = confirmed+pending+estimated;
   const fc = {};
-  CK.forEach(k=>{ fc[k] = BURN(k) ? actual[k] + budget[k]*(1-p) : Math.max(budget[k], j.committed[k], actual[k]); });
+  const ot = j.oneTime||{what:'',budget:0,spent:0};
+  const oOne = Math.max(ot.budget, ot.spent), oBud = budget.O-ot.budget, oSpent = actual.O-ot.spent;
+  CK.forEach(k=>{ fc[k] = BURN(k) ? actual[k] + budget[k]*(1-p) : k==='O' ? oOne + oSpent + oBud*(1-p) : Math.max(budget[k], j.committed[k], actual[k]); });
   const EAC = sum(CK.map(k=>fc[k]));
   const adj = j.contract + coRev;
   const profit = adj - EAC, profitPct = profit/adj;
-  const ratio = profitPct/j.target;
+  // bid margin = the margin in the original estimate; budget margin = the same with approved COs
+  const bidM = (j.contract - sum(CK.map(k=>j.budget[k])))/j.contract, budM = (adj-BAC)/adj;
+  const ratio = profitPct/bidM;
   const sig = profit<0 || ratio<.5 ? 'bad' : ratio<.8 ? 'warn' : 'good';
   const pendCOs = cos.filter(c=>c.status==='Draft'||c.status==='Submitted');
   const pendCO = sum(pendCOs.map(c=>c.price));
@@ -505,7 +514,7 @@ function calcJob(st, j, opt={}){
     if(r.pend>0) health.push({lv:'warn',key:'subco',text:`${r.x.vendor} asks ${money(r.pend)} more (sub change order not approved, no owner CO yet)`,tab:'job'}); });
   // billing
   const earnedRev = p*adj, overUnder = j.prevBilled - earnedRev;
-  return {j,p,inc,budget,BAC,coRev,coCost,adj,actual,accBy,confirmed,pending,estimated,ctd,fc,EAC,profit,profitPct,ratio,sig,
+  return {j,p,inc,budget,BAC,coRev,coCost,adj,actual,accBy,confirmed,pending,estimated,ctd,fc,EAC,profit,profitPct,ratio,sig,bidM,budM,ot,oOne,oBud,oSpent,
     pendCO,pendCOs,fieldCOs,planned,matRec,matStored,AC,EV,PV,CV,SV,CPI,SPI,ETC,EACe,VAC,profitE,finishPlan,finishFc,
     burn,lastD,prevAvg,spike,pace,budgetWeeks,workWeeks,risk,health,earnedRev,overUnder,openAcc};
 }
@@ -572,7 +581,7 @@ function alerts(st){
 }
 
 /* ===================== STATE ===================== */
-const KEY='margin-board-demo-v3';
+const KEY='margin-board-demo-v4';
 let st, ui = {tab:'today', job:'A', inc:true, whatif:{}, drawer:null, tour:-1, payJob:'A', toast:null, navMin:false};
 function navPref(){try{const v=localStorage.getItem('margin-board-nav');if(v!==null)return v==='min'}catch(e){} return typeof innerWidth!=='undefined' && innerWidth<1280}
 function fresh(){const s=baseData(); s.snaps=makeSnaps(s); s.seq=10; return s}
@@ -588,7 +597,7 @@ function story(c, long=false){
   const j=c.j; const dr=topDriver(c);
   let s='';
   if(c.profit<0) s=`Forecast to <b>lose ${money(-c.profit)}</b>.`;
-  else s=`Forecast profit <b>${money(c.profit)} (${pct(c.profitPct)})</b> against a ${pct(j.target,0)} bid target.`;
+  else s=`Forecast profit <b>${money(c.profit)} (${pct(c.profitPct)})</b> against a ${pct(c.bidM)} bid margin.`;
   if(dr) s+=` Main reason: <b>${CAT[dr.k].toLowerCase()}</b>, ${money(dr.o)} over budget.`;
   else if(c.sig==='good') s+=` Every cost line is on or under budget.`;
   if(long && dr && (dr.k==='L'||dr.k==='E')){
@@ -602,10 +611,18 @@ function story(c, long=false){
 /* ===================== EXPLAIN (tap any number) ===================== */
 // Material and subs: the forecast is the biggest of three numbers. One per row so it never wraps on a tablet.
 const poLabel = k=>k==='S'?'Subcontracts':'POs issued';
-function bigOf(k,c,lead){
-  const rows=[['Budget',c.budget[k]],[poLabel(k),c.j.committed[k]],['Spent',c.actual[k]]];
+function bigRows(rows,lead){
   const top=rows.reduce((a,r,i)=>r[1]>rows[a][1]?i:a,0), pad=' '.repeat(lead.length);
   return rows.map((r,i)=>`${i?pad:lead}${r[0].padEnd(13)}${money(r[1]).padStart(10)}${i===top?'  ← biggest':''}`).join('\n');
+}
+const bigOf = (k,c,lead)=>bigRows([['Budget',c.budget[k]],[poLabel(k),c.j.committed[k]],['Spent',c.actual[k]]],lead);
+// Other: one-time part (biggest of budget, spent) + ongoing part (spent + budget × work left)
+function otherLines(c,ind){
+  const f=money, left=pct(1-c.p,0), ong=`Spent ${f(c.oSpent)} + Budget ${f(c.oBud)} × ${left} left`;
+  if(!c.ot.budget && !c.ot.spent) return `${ind}= ${ong}`;
+  return `${ind}${('One-time ('+c.ot.what.toLowerCase()+')').padEnd(29)}${f(c.oOne).padStart(10)}\n`+
+    bigRows([['Budget',c.ot.budget],['Spent',c.ot.spent]],`${ind}  = biggest of: `)+`\n`+
+    `${ind}${'+ Ongoing (dumpsters, rentals)'.padEnd(29)}${f(c.fc.O-c.oOne).padStart(10)}\n${ind}  = ${ong}`;
 }
 function explain(key, c, extra){
   const j=c.j, b=c.budget, L=[];
@@ -614,11 +631,11 @@ function explain(key, c, extra){
     case 'ctd': return {t:'Cost to date',plain:'Everything this job has cost so far, including work that is finished but not billed to us yet.',
       f:`Posted in Sage (confirmed)      ${f(c.confirmed)}\n+ Invoices waiting for approval  ${f(c.pending)}\n+ Unbilled work (Open, Invoiced) ${f(c.estimated)}\n= Cost to date                  ${f(c.ctd)}\n\nClosed unbilled items are left out: Sage already has them,\nso counting them again would double the cost.`,src:'Sage + PM'};
     case 'eac': return {t:'Forecast final cost',plain:'What the whole job will cost when it is done. Each cost type is forecast the way it behaves in the field.',
-      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}\n${BURN(k)?`  = Spent ${f(c.actual[k])} + Budget ${f(b[k])} × ${pct(1-c.p,0)} left`:bigOf(k,c,'  = biggest of: ')}`).join('\n\n')+`\n\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor, equipment and other costs (dumpsters, rentals,\ntemp facilities) burn as the work goes. Material and\nsubs are mostly bought up front, so the PO or\nsubcontract sets the floor.`,src:'Calc'};
+      f:CK.map(k=>`${CAT[k].padEnd(15)} ${f(c.fc[k]).padStart(11)}\n${BURN(k)?`  = Spent ${f(c.actual[k])} + Budget ${f(b[k])} × ${pct(1-c.p,0)} left`:k==='O'?otherLines(c,'  '):bigOf(k,c,'  = biggest of: ')}`).join('\n\n')+`\n\n${'Total'.padEnd(15)} ${f(c.EAC).padStart(11)}\n\nLabor, equipment and ongoing other costs (dumpsters,\nrentals, temp facilities) burn as the work goes.\nMaterial, subs and one-time costs like permits are\nbought up front, so the PO, subcontract or budget\nsets the floor.`,src:'Calc'};
     case 'adj': return {t:'Contract with approved change orders',plain:'The original contract plus every change order the owner has signed. Pending change orders are not counted until approved.',
       f:`Original contract   ${f(j.contract)}\n+ Approved COs      ${f(c.coRev)}\n= Adjusted contract ${f(c.adj)}\n\nPending (not counted): ${f(c.pendCO)} in ${c.pendCOs.length} CO${c.pendCOs.length===1?'':'s'}`,src:'Sage + PM'};
     case 'profit': return {t:'Forecast profit',plain:'Adjusted contract minus forecast final cost. The light compares it with the margin you bid.',
-      f:`Adjusted contract     ${f(c.adj)}\n− Forecast final cost ${f(c.EAC)}\n= Forecast profit     ${f(c.profit)}  (${pct(c.profitPct)})\n\nBid target ${pct(j.target,0)}. Green at 80% of target or better,\nyellow at 50–80%, red below 50% or a loss. This job: ${pct(c.ratio,0)} of target.`,src:'Calc'};
+      f:`Adjusted contract     ${f(c.adj)}\n− Forecast final cost ${f(c.EAC)}\n= Forecast profit     ${f(c.profit)}  (${pct(c.profitPct)})\n\nBid margin ${pct(c.bidM)} = the margin in your estimate\n(${f(j.contract)} − ${f(sum(CK.map(k=>j.budget[k])))}) ÷ ${f(j.contract)}\nWith approved COs the budget margin is ${pct(c.budM)}.\n\nGreen at 80% of bid margin or better, yellow at\n50–80%, red below 50% or a loss. This job: ${pct(c.ratio,0)}.`,src:'Calc'};
     case 'BAC': return {t:'BAC — budget at completion',plain:'The total cost budget, plus the cost side of approved change orders.',f:`Original cost budget ${f(c.BAC-sum(CK.map(k=>c.coCost[k])))}\n+ Approved CO costs  ${f(sum(CK.map(k=>c.coCost[k])))}\n= BAC                ${f(c.BAC)}${sum(CK.map(k=>c.coCost[k]))?`\n\nCO costs go to the budget line they belong to:\n${CK.filter(k=>c.coCost[k]).map(k=>`  ${CAT[k].padEnd(15)} + ${f(c.coCost[k])}`).join('\n')}`:''}`,src:'Sage + PM'};
     case 'PV': return {t:'PV — planned value',plain:'How much of the budget should be earned by today if the job followed its schedule.',f:`BAC ${f(c.BAC)} × planned ${pct(c.planned)} = ${f(c.PV)}\n\nPlanned % follows a normal S-curve from the start date\n(${fdate(j.start)}) over ${j.weeks} weeks.`,src:'Calc'};
     case 'EV': return {t:'EV — earned value',plain:'The budget value of the work actually in place. This is the honest measure of progress in dollars.',f:`BAC ${f(c.BAC)} × % complete ${pct(c.p)} = ${f(c.EV)}`,src:'PM + Calc'};
@@ -636,8 +653,8 @@ function explain(key, c, extra){
     case 'ou': return {t:'Over / under billing',plain:'Billed so far versus the value of the work done. Under-billed means you are paying for the job before the owner pays you.',f:`Billed to date            ${f(j.prevBilled)}\n− Earned (${pct(c.p,0)} × ${f(c.adj)}) ${f(c.earnedRev)}\n= ${c.overUnder>=0?'Over-billed ':'Under-billed'}            ${f(Math.abs(c.overUnder))}`,src:'Sage + Calc'};
     case 'sub': { const S=calcSubs(st,j), r=S.rows.find(z=>z.x.id===extra); const x=r.x; return {t:`${x.vendor} — subcontract`,plain:'For work you sub out, progress is judged per subcontract: what the sub has billed against what they have actually put in place.',
       f:`Contract                 ${f(x.contract)}\n+ Approved sub COs       ${f(r.apr)}\n= Revised contract        ${f(r.revised)}\n\nEarned = ${pct(x.pct,0)} done × ${f(r.revised)} = ${f(r.earned)}\nBilled to date (Sage)    ${f(x.billed)}\n${r.ou>=0?'Billed ahead of work':'Work ahead of billing'}     ${f(Math.abs(r.ou))}\n\nRetainage held ${pct(x.ret,0)} = ${f(r.retHeld)}\nLeft to pay = ${f(r.revised)} − ${f(x.billed)} = ${f(r.left)}\nPending sub COs (not in cost): ${f(r.pend)}\n% complete set by the PM on ${fdate(x.pctDate)}`,src:'Sage + PM'};}
-    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:BURN(k)?'Spent so far, plus the rest of the budget for the work that is left.':`The biggest of three numbers: the budget, the ${k==='S'?'subcontracts signed':'POs issued'}, and what has been spent. Bought up front, so it does not move with % complete.`,
-      f:BURN(k)?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`:`${bigOf(k,c,'Biggest of: ')}\n= Forecast ${f(c.fc[k])}\n\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`,src:'Sage + Calc'};}
+    case 'cat': { const k=extra; return {t:`${CAT[k]} forecast`,plain:BURN(k)?'Spent so far, plus the rest of the budget for the work that is left.':k==='O'?'Two parts. One-time costs like permits are paid up front, so the budget is the floor. Ongoing costs like dumpsters and rentals run as long as the work does, so the rest of their budget follows % complete.':`The biggest of three numbers: the budget, the ${k==='S'?'subcontracts signed':'POs issued'}, and what has been spent. Bought up front, so it does not move with % complete.`,
+      f:BURN(k)?`Spent ${f(c.actual[k])} + budget ${f(c.budget[k])} × ${pct(1-c.p,0)} left = ${f(c.fc[k])}\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`:k==='O'?`${otherLines(c,'')}\n= Forecast ${f(c.fc.O)}\n\nBudget ${f(c.budget.O)} → ${c.fc.O>c.budget.O?'over':'under'} by ${f(Math.abs(c.fc.O-c.budget.O))}${c.coCost.O?`\n(budget = estimate ${f(j.budget.O)} + approved COs ${f(c.coCost.O)})`:''}`:`${bigOf(k,c,'Biggest of: ')}\n= Forecast ${f(c.fc[k])}\n\nBudget ${f(c.budget[k])} → ${c.fc[k]>c.budget[k]?'over':'under'} by ${f(Math.abs(c.fc[k]-c.budget[k]))}${c.coCost[k]?`\n(budget = estimate ${f(j.budget[k])} + approved COs ${f(c.coCost[k])})`:''}`,src:'Sage + Calc'};}
   }
 }
 
@@ -731,7 +748,7 @@ function jobBody(j){
   const c=calcJob(st,j,{inc:ui.inc,p:ui.whatif[j.id]});
   const c0=calcJob(st,j,{inc:false,p:ui.whatif[j.id]});
   const tot=c.ctd||1;
-  const efc = c.profitE<0?'bad':c.profitE/c.adj<j.target*.5?'warn':'good';
+  const efc = c.profitE<0?'bad':c.profitE/c.adj<c.bidM*.5?'warn':'good';
   return `
   <div class="section grid g4">
     ${metric('adj','Contract',money(c.adj),`Original ${kmoney(j.contract)} + approved COs ${kmoney(c.coRev)}. Pending ${kmoney(c.pendCO)} not counted.`,'','Sage + PM')}
@@ -739,12 +756,12 @@ function jobBody(j){
       <div class="stack" aria-hidden="true"><span style="width:${c.confirmed/tot*100}%;background:var(--sage)"></span><span style="width:${c.pending/tot*100}%;background:var(--warn)"></span><span style="width:${c.estimated/tot*100}%;background:var(--pm)"></span></div>
       <div class="legend"><span><i style="background:var(--sage)"></i>Sage ${kmoney(c.confirmed)}</span><span><i style="background:var(--warn)"></i>Awaiting approval ${kmoney(c.pending)}</span><span><i style="background:var(--pm)"></i>Not invoiced ${kmoney(c.estimated)}</span></div></button>
     ${metric('eac','Forecast final cost',money(c.EAC),`Budget ${kmoney(c.BAC)}. ${c.EAC>c.BAC?kmoney(c.EAC-c.BAC)+' over':'Within budget'}.`,c.EAC>c.BAC?'warn':'')}
-    ${metric('profit','Forecast profit',money(c.profit),`${pct(c.profitPct)} vs ${pct(j.target,0)} bid target`,c.sig)}
+    ${metric('profit','Forecast profit',money(c.profit),`${pct(c.profitPct)} vs ${pct(c.bidM)} bid margin`,c.sig)}
   </div>
 
   <div class="section"><h3>Two ways to see the end of this job</h3>
   <div class="two" data-tour="two-forecasts">
-    <div class="fc ${c.sig}"><div class="h">If the rest goes to budget</div><div class="big num">${money(c.profit)}</div><p>Labor, equipment and other costs finish at budget rates from here; material and subs at their POs. Final cost ${money(c.EAC)}.</p></div>
+    <div class="fc ${c.sig}"><div class="h">If the rest goes to budget</div><div class="big num">${money(c.profit)}</div><p>Labor, equipment and ongoing costs (dumpsters, rentals) finish at budget rates from here; material, subs and permits at their POs or budget. Final cost ${money(c.EAC)}.</p></div>
     <div class="fc ${efc}"><div class="h">If the rest goes like the work so far</div><div class="big num">${money(c.profitE)}</div><p>Uses CPI ${num(c.CPI)}: the rest of the job costs as much more as the first ${pct(c.p,0)} did. Final cost ${money(c.EACe)}.</p></div>
   </div>
   <p class="notes">${Math.abs(c.profit-c.profitE)>1000?`The truth is likely between ${kmoney(Math.min(c.profit,c.profitE))} and ${kmoney(Math.max(c.profit,c.profitE))}. The gap is what the crew can still win back.`:'Both views agree: the job is running at budget efficiency.'}
@@ -754,11 +771,11 @@ function jobBody(j){
   <div class="tablebox"><table>
     <thead><tr><th>Type</th><th class="n">Budget</th><th class="n">Committed</th><th class="n">Spent</th><th>Used</th><th class="n">Forecast</th><th class="n">Over / under</th></tr></thead>
     <tbody>${CK.map(k=>{const u=c.budget[k]?c.actual[k]/c.budget[k]:0, v=c.fc[k]-c.budget[k];const col=u>=.8&&v>0?'var(--bad)':u>=.8?'var(--warn)':'var(--ink-2)';
-      return `<tr><td><b>${CAT[k]}</b>${c.accBy[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.accBy[k])} not invoiced</div>`:''}</td><td class="n">${money(c.budget[k])}${c.coCost[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.coCost[k])} from COs</div>`:''}</td><td class="n">${j.committed[k]?money(j.committed[k]):'<span class="muted">—</span>'}</td><td class="n">${money(c.actual[k])}</td>
+      return `<tr><td><b>${CAT[k]}</b>${c.accBy[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.accBy[k])} not invoiced</div>`:''}</td><td class="n">${money(c.budget[k])}${c.coCost[k]?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.coCost[k])} from COs</div>`:''}${k==='O'&&c.ot.budget?`<div class="muted" style="font-size:13px">incl. ${kmoney(c.ot.budget)} ${c.ot.what.toLowerCase()}</div>`:''}</td><td class="n">${j.committed[k]?money(j.committed[k]):'<span class="muted">—</span>'}</td><td class="n">${money(c.actual[k])}</td>
       <td><span class="bar-mini"><span style="width:${Math.min(100,u*100)}%;background:${col}"></span></span><span class="num" style="color:${col}">${pct(u,0)}</span></td>
       <td class="n"><button class="cellbtn" data-act="explain" data-k="cat" data-x="${k}">${money(c.fc[k])}</button></td><td class="n ${v>0?'up':'down'}">${v>0?'+':''}${money(v)}</td></tr>`}).join('')}
     <tr class="tot"><td>Total</td><td class="n">${money(c.BAC)}</td><td class="n">${money(sum(CK.map(k=>j.committed[k])))}</td><td class="n">${money(c.ctd)}</td><td>${pct(c.ctd/c.BAC,0)}</td><td class="n">${money(c.EAC)}</td><td class="n ${c.EAC>c.BAC?'up':'down'}">${c.EAC>c.BAC?'+':''}${money(c.EAC-c.BAC)}</td></tr></tbody></table></div>
-  <p class="notes">Labor, equipment and other costs are forecast from % complete; material and subs from the PO or subcontract. Used turns red at 80% of a budget line when the forecast is over. An approved change order adds its cost to each budget line it uses (labor, material, and so on).</p></div>
+  <p class="notes">Labor, equipment and ongoing other costs (dumpsters, rentals) are forecast from % complete; material and subs from the PO or subcontract; one-time costs like permits from their budget. Used turns red at 80% of a budget line when the forecast is over. An approved change order adds its cost to each budget line it uses (labor, material, and so on).</p></div>
   ${subsSection(j)}
 
   <div class="section"><h3>Earned value ${srcChip('Calc')}</h3>
